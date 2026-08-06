@@ -1,58 +1,56 @@
 #' Create a cohort flow
 #'
-#' Creates a mutable cohort-flow object that stores the current study sample,
-#' its initial state, all exclusion steps, derived variables, and decisions.
-#' The returned object works with the base R pipe because each modifying
-#' function returns the same object invisibly.
+#' Creates a cohort-flow object containing the current study sample and a
+#' chronological audit trail. Modifying functions return an updated copy, so
+#' their result must be assigned or passed on with the base R pipe.
 #'
-#' @param data A data frame containing the initial study population.
-#' @param label Character scalar used to label the initial population.
-#' @param note Optional character vector with notes for the initial population.
-#'   Multiple elements are displayed on separate lines.
-#' @param id Optional character scalar naming an identifier column in `data`.
+#' @param data data frame containing the initial study population
+#' @param label character scalar used to label the initial population
+#' @param note optional character vector with notes for the initial population;
+#'   multiple elements are displayed on separate lines
+#' @param id optional character scalar naming a unique, non-missing identifier
+#'   column; event identifiers are then retained in the audit trail
 #'
-#' @return An object of class `CohortFlow`.
+#' @return object of class `CohortFlow`
 #' @export
 #'
 #' @examples
-#' fc <- cohort_flow(
+#' fc <- cohortFlow(
 #'   data.frame(id = 1:5, eligible = c(TRUE, TRUE, FALSE, TRUE, FALSE)),
-#'   label = "Source population"
+#'   label = "Source population",
+#'   id = "id"
 #' ) |>
 #'   exclude(!eligible, label = "Not eligible")
-cohort_flow <- function(data, label = "Initial sample", note = NULL, id = NULL) {
+cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL) {
   if (!is.data.frame(data)) {
     stop("`data` must be a data frame.", call. = FALSE)
   }
-  if (!is.null(id) &&
-      (!is.character(id) || length(id) != 1L || !id %in% names(data))) {
-    stop("`id` must name one column in `data`.", call. = FALSE)
+  .checkDataNames(data)
+  .checkCharacterScalar(label, "label")
+  note <- .noteText(note)
+
+  data <- as.data.frame(data, optional = TRUE, stringsAsFactors = FALSE)
+  if (!is.null(id)) {
+    .checkCharacterScalar(id, "id")
+    if (!id %in% names(data)) {
+      stop("`id` must name one column in `data`.", call. = FALSE)
+    }
+    idValue <- data[[id]]
+    if ((!is.atomic(idValue) && !is.factor(idValue)) ||
+        !is.null(dim(idValue)) || anyNA(idValue) || anyDuplicated(idValue)) {
+      stop("The identifier column must contain unique, non-missing values.",
+           call. = FALSE)
+    }
   }
 
-  x <- new.env(parent = emptyenv())
-  x$data_initial <- data
-  x$data <- data
-  x$id <- id
-  x$terminal <- FALSE
-  x$history <- list()
-  x$decisions <- list()
-  x$log <- data.frame(
-    step = 0L,
-    type = "start",
-    label = as.character(label),
-    note = .note_text(note),
-    criterion = NA_character_,
-    n_in = nrow(data),
-    n_event = NA_integer_,
-    n_removed = 0L,
-    n_remaining = nrow(data),
-    pct_removed = 0,
-    stringsAsFactors = FALSE
+  n <- nrow(data)
+  start <- .newStep(
+    step = 0L, type = "start", label = label, note = note,
+    nIn = n, nRemoved = 0L, nRemaining = n, pctRemoved = 0
   )
-  class(x) <- "CohortFlow"
-  x
+  structure(
+    list(data = data, id = id, initialN = n, terminal = FALSE,
+         steps = list(start)),
+    class = "CohortFlow"
+  )
 }
-
-#' @rdname cohort_flow
-#' @export
-CohortFlow <- cohort_flow

@@ -7,32 +7,33 @@
 exclude(
   x,
   condition,
-  label = deparse(substitute(condition)),
+  label = NULL,
   note = NULL,
   na = c("keep", "remove", "error")
 )
 }
 \arguments{
-\item{x}{A \code{CohortFlow} object.}
+\item{x}{\code{CohortFlow} object}
 
-\item{condition}{An unquoted logical expression evaluated in the current
-study sample. \code{TRUE} identifies observations to remove.}
+\item{condition}{unquoted logical expression evaluated in the current study
+sample; \code{TRUE} identifies observations to remove}
 
-\item{label}{Character scalar describing the exclusion criterion.}
+\item{label}{character scalar describing the exclusion criterion; by default,
+the captured condition is used}
 
-\item{note}{Optional character vector with notes for the step.}
+\item{note}{optional character vector with notes for the step}
 
-\item{na}{How missing values in \code{condition} are handled: keep them, remove
-them, or raise an error.}
+\item{na}{handling of missing values in \code{condition}: keep, remove, or error}
 }
 \value{
-\code{x}, invisibly, allowing use with \verb{|>}.
+updated \code{CohortFlow} object, invisibly
 }
 \description{
 Evaluates an exclusion condition against the current study sample, removes
-matching rows, and records counts, percentages, criterion text, and notes.
+matching rows, and records the criterion and resulting counts. Missing
+conditions may be kept, removed, or treated as an error.
 }
 \examples{
-fc <- cohort_flow(data.frame(age = c(12, 22, 35))) |>
+fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
   exclude(age < 18, label = "Younger than 18 years")
 }

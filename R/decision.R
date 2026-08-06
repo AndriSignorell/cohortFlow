@@ -1,65 +1,84 @@
-.add_decision <- function(x, expr, env, yes, no, label, note, na, terminal) {
-  .check_open(x)
-  idx <- .logical_index(expr, x$data, env, na)
-  d <- list(
-    step = nrow(x$log), type = if (terminal) "decide" else "branch",
-    label = as.character(label), note = .note_text(note),
-    criterion = .capture_expr(expr), yes = as.character(yes),
-    no = as.character(no), n_yes = sum(idx), n_no = sum(!idx),
-    n = length(idx), pct_yes = 100 * mean(idx), pct_no = 100 * mean(!idx),
-    terminal = terminal
+.addDecision <- function(x, expr, env, yes, no, label, note, na, terminal) {
+  .checkOpen(x)
+  .checkCharacterScalar(yes, "yes")
+  .checkCharacterScalar(no, "no")
+  if (identical(yes, no)) {
+    stop("`yes` and `no` must have different labels.", call. = FALSE)
+  }
+  if (is.null(label)) label <- .captureExpr(expr)
+  .checkCharacterScalar(label, "label")
+  note <- .noteText(note)
+
+  idx <- .logicalIndex(expr, x$data, env, na)
+  n <- length(idx)
+  nYes <- sum(idx)
+  nNo <- sum(!idx)
+  pctYes <- .safePct(nYes, n)
+  pctNo <- .safePct(nNo, n)
+  type <- if (terminal) "decide" else "branch"
+
+  step <- .newStep(
+    step = length(x$steps), type = type, label = label, note = note,
+    criterion = .captureExpr(expr), nIn = n, nEvent = nYes,
+    nRemoved = if (terminal) 0L else nYes,
+    nRemaining = if (terminal) n else nNo,
+    pctEvent = pctYes, pctRemoved = if (terminal) 0 else pctYes,
+    yes = yes, no = no, nYes = nYes, nNo = nNo,
+    pctYes = pctYes, pctNo = pctNo, terminal = terminal,
+    idsEvent = .eventIds(x, idx)
   )
-  x$decisions[[length(x$decisions) + 1L]] <- d
-  x$log <- rbind(x$log, data.frame(
-    step = nrow(x$log), type = d$type, label = d$label, note = d$note,
-    criterion = d$criterion, n_in = d$n, n_event = d$n_yes,
-    n_removed = 0L, n_remaining = d$n, pct_removed = 0,
-    stringsAsFactors = FALSE
-  ))
+
+  if (!terminal) x$data <- x$data[!idx, , drop = FALSE]
+  x$steps[[length(x$steps) + 1L]] <- step
   if (terminal) x$terminal <- TRUE
   invisible(x)
 }
 
-#' Add a non-terminal branch
+#' Add a non-terminal side branch
 #'
-#' Records a binary split without removing observations. A branch may be
-#' followed by further recorded steps; the current linear exporter continues
-#' along the `no` path.
+#' Records a binary split and continues the active cohort along the `no` path.
+#' Observations on the `yes` path leave the active cohort, so later steps are
+#' evaluated only among observations assigned to `no`.
 #'
-#' @param x A `CohortFlow` object.
-#' @param condition An unquoted logical expression evaluated in the current
-#'   study sample.
-#' @param yes,no Labels for the true and false outcomes.
-#' @param label Character scalar describing the decision.
-#' @param note Optional character vector with notes for the decision.
-#' @param na How missing values are assigned: to `no`, to `yes`, or as an error.
+#' @param x `CohortFlow` object
+#' @param condition unquoted logical expression evaluated in the current study
+#'   sample
+#' @param yes,no character labels for the true and false outcomes
+#' @param label character scalar describing the decision; by default, the
+#'   captured condition is used
+#' @param note optional character vector with notes for the decision
+#' @param na assignment of missing values: no, yes, or error
 #'
-#' @return `x`, invisibly, allowing use with `|>`.
+#' @return updated `CohortFlow` object, invisibly
 #' @export
-branch <- function(x, condition, yes, no,
-                   label = deparse(substitute(condition)), note = NULL,
+branch <- function(x, condition, yes, no, label = NULL, note = NULL,
                    na = c("no", "yes", "error")) {
-  .add_decision(x, substitute(condition), parent.frame(), yes, no, label,
-                note, match.arg(na), terminal = FALSE)
+  if (missing(condition)) {
+    stop("`condition` is required.", call. = FALSE)
+  }
+  .addDecision(x, substitute(condition), parent.frame(), yes, no, label,
+               note, match.arg(na), terminal = FALSE)
 }
 
 #' Add a terminal decision
 #'
-#' Records a final binary classification. Once a terminal decision has been
-#' added, no later cohort steps can be appended.
+#' Records a final binary classification. Both outcomes are terminal, and no
+#' later cohort steps can be appended.
 #'
 #' @inheritParams branch
 #'
-#' @return `x`, invisibly, allowing use with `|>`.
+#' @return updated `CohortFlow` object, invisibly
 #' @export
 #'
 #' @examples
-#' fc <- cohort_flow(data.frame(score = c(.2, .8))) |>
+#' fc <- cohortFlow(data.frame(score = c(.2, .8))) |>
 #'   decide(score > .5, yes = "Positive", no = "Negative",
 #'          label = "Score above threshold")
-decide <- function(x, condition, yes, no,
-                   label = deparse(substitute(condition)), note = NULL,
+decide <- function(x, condition, yes, no, label = NULL, note = NULL,
                    na = c("no", "yes", "error")) {
-  .add_decision(x, substitute(condition), parent.frame(), yes, no, label,
-                note, match.arg(na), terminal = TRUE)
+  if (missing(condition)) {
+    stop("`condition` is required.", call. = FALSE)
+  }
+  .addDecision(x, substitute(condition), parent.frame(), yes, no, label,
+               note, match.arg(na), terminal = TRUE)
 }

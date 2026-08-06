@@ -2,27 +2,25 @@
 % Please edit documentation in R/derive.R
 \name{derive}
 \alias{derive}
-\alias{mutate_flow}
 \title{Derive variables in the current study sample}
 \usage{
 derive(x, ...)
-
-mutate_flow(x, ...)
 }
 \arguments{
-\item{x}{A \code{CohortFlow} object.}
+\item{x}{\code{CohortFlow} object}
 
-\item{...}{Named expressions used to create or replace variables.}
+\item{...}{named expressions used to create or replace variables}
 }
 \value{
-\code{x}, invisibly, allowing use with \verb{|>}.
+updated \code{CohortFlow} object, invisibly
 }
 \description{
 Adds variables sequentially to the current cohort data. Later expressions
 may refer to variables created earlier in the same call. The pronoun \code{.data}
-refers to the current data frame and is useful inside a base R pipe.
+always refers to the current data frame. Either all derivations are applied,
+or none are applied if an expression fails.
 }
 \examples{
-fc <- cohort_flow(data.frame(x = 1:3)) |>
+fc <- cohortFlow(data.frame(x = 1:3)) |>
   derive(x2 = x^2, high = x2 > 4)
 }

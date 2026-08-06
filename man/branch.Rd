@@ -2,37 +2,38 @@
 % Please edit documentation in R/decision.R
 \name{branch}
 \alias{branch}
-\title{Add a non-terminal branch}
+\title{Add a non-terminal side branch}
 \usage{
 branch(
   x,
   condition,
   yes,
   no,
-  label = deparse(substitute(condition)),
+  label = NULL,
   note = NULL,
   na = c("no", "yes", "error")
 )
 }
 \arguments{
-\item{x}{A \code{CohortFlow} object.}
+\item{x}{\code{CohortFlow} object}
 
-\item{condition}{An unquoted logical expression evaluated in the current
-study sample.}
+\item{condition}{unquoted logical expression evaluated in the current study
+sample}
 
-\item{yes, no}{Labels for the true and false outcomes.}
+\item{yes, no}{character labels for the true and false outcomes}
 
-\item{label}{Character scalar describing the decision.}
+\item{label}{character scalar describing the decision; by default, the
+captured condition is used}
 
-\item{note}{Optional character vector with notes for the decision.}
+\item{note}{optional character vector with notes for the decision}
 
-\item{na}{How missing values are assigned: to \code{no}, to \code{yes}, or as an error.}
+\item{na}{assignment of missing values: no, yes, or error}
 }
 \value{
-\code{x}, invisibly, allowing use with \verb{|>}.
+updated \code{CohortFlow} object, invisibly
 }
 \description{
-Records a binary split without removing observations. A branch may be
-followed by further recorded steps; the current linear exporter continues
-along the \code{no} path.
+Records a binary split and continues the active cohort along the \code{no} path.
+Observations on the \code{yes} path leave the active cohort, so later steps are
+evaluated only among observations assigned to \code{no}.
 }

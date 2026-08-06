@@ -1,106 +1,276 @@
-.mx_cell <- function(id, value = "", style = "", vertex = FALSE,
-                     edge = FALSE, parent = "1", source = NULL, target = NULL,
-                     x = NULL, y = NULL, width = NULL, height = NULL) {
-  attrs <- c(sprintf('id="%s"', .xml_escape(id)),
-             if (nzchar(value)) sprintf('value="%s"', .xml_escape(value)),
-             if (nzchar(style)) sprintf('style="%s"', .xml_escape(style)),
-             if (vertex) 'vertex="1"', if (edge) 'edge="1"',
-             sprintf('parent="%s"', parent),
-             if (!is.null(source)) sprintf('source="%s"', source),
-             if (!is.null(target)) sprintf('target="%s"', target))
+.mxCell <- function(id, value = "", style = "", vertex = FALSE,
+                    edge = FALSE, parent = "1", source = NULL, target = NULL,
+                    x = NULL, y = NULL, width = NULL, height = NULL) {
+  attrs <- c(
+    sprintf('id="%s"', .xmlEscape(id)),
+    if (nzchar(value)) sprintf('value="%s"', .xmlEscape(value)),
+    if (nzchar(style)) sprintf('style="%s"', .xmlEscape(style)),
+    if (vertex) 'vertex="1"',
+    if (edge) 'edge="1"',
+    sprintf('parent="%s"', .xmlEscape(parent)),
+    if (!is.null(source)) sprintf('source="%s"', .xmlEscape(source)),
+    if (!is.null(target)) sprintf('target="%s"', .xmlEscape(target))
+  )
   attrs <- attrs[!vapply(attrs, is.null, logical(1))]
-  geom <- if (vertex) {
-    sprintf('<mxGeometry x="%s" y="%s" width="%s" height="%s" as="geometry"/>',
-            x, y, width, height)
-  } else if (edge) '<mxGeometry relative="1" as="geometry"/>' else ""
-  sprintf("      <mxCell %s>%s</mxCell>", paste(attrs, collapse = " "), geom)
+  geometry <- if (vertex) {
+    sprintf(
+      '<mxGeometry x="%s" y="%s" width="%s" height="%s" as="geometry"/>',
+      x, y, width, height
+    )
+  } else if (edge) {
+    '<mxGeometry relative="1" as="geometry"/>'
+  } else {
+    ""
+  }
+  sprintf("      <mxCell %s>%s</mxCell>",
+          paste(attrs, collapse = " "), geometry)
 }
 
 #' Export a cohort flow to draw.io XML
 #'
-#' Creates an editable diagrams.net document. Excluded or `yes` outcomes leave
-#' each decision diamond horizontally to the right, while the remaining or
-#' `no` path continues vertically.
+#' Creates an editable diagrams.net document in chronological step order.
+#' Exclusions and non-terminal `yes` outcomes leave the main path horizontally;
+#' the remaining `no` path continues vertically. Terminal outcomes use neutral,
+#' matching colours.
 #'
-#' @param x A `CohortFlow` object.
-#' @param final_label Label for the final analysis sample.
-#' @param final_note Optional note for the final sample.
-#' @param show_percent Logical; include percentages in count boxes.
-#' @param percent_digits Number of decimal places for percentages.
-#' @param percent_basis Use the current step or initial population as denominator.
-#' @param decimal.mark,big.mark Number-formatting marks.
-#' @param page_name Name of the draw.io page.
-#' @param x_main,x_side Horizontal coordinates of the main and side paths.
-#' @param y_start,vertical_gap Initial vertical coordinate and step spacing.
-#' @param box_width,box_height Dimensions of main-path boxes.
-#' @param diamond_width,diamond_height Dimensions of decision diamonds.
-#' @param side_width,side_height Dimensions of side-path boxes.
+#' @param x `CohortFlow` object
+#' @param finalLabel label for the final analysis sample
+#' @param finalNote optional note for the final sample
+#' @param showPercent logical; include percentages in count boxes
+#' @param percentDigits number of decimal places for percentages
+#' @param percentBasis denominator for percentages: current step or initial
+#'   population
+#' @param decimalMark,bigMark number-formatting marks
+#' @param pageName name of the draw.io page
+#' @param xMain,xSide horizontal coordinates of the main and side paths
+#' @param yStart,verticalGap initial vertical coordinate and step spacing
+#' @param boxWidth,boxHeight dimensions of main-path boxes
+#' @param diamondWidth,diamondHeight dimensions of decision diamonds
+#' @param sideWidth,sideHeight dimensions of side-path boxes
 #'
-#' @return A character scalar containing draw.io XML.
+#' @return character scalar containing UTF-8 draw.io XML
 #' @export
-as_drawio <- function(x, final_label = "Analysis sample", final_note = NULL,
-                      show_percent = FALSE, percent_digits = 1L,
-                      percent_basis = c("step", "initial"),
-                      decimal.mark = ".", big.mark = "'",
-                      page_name = "Cohort flow", x_main = 120, x_side = 500,
-                      y_start = 40, vertical_gap = 170,
-                      box_width = 260, box_height = 85,
-                      diamond_width = 260, diamond_height = 110,
-                      side_width = 280, side_height = 105) {
-  .check_flow(x)
-  percent_basis <- match.arg(percent_basis)
-  z <- x$log[x$log$type %in% c("start", "exclude"), , drop = FALSE]
-  initial_n <- z$n_in[1L]
-  pct <- function(n, denominator) 100 * n / denominator
-  green <- "rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;"
-  red <- "rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;"
-  diamond <- "rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=13;"
-  down <- "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
-  right <- "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
-  cells <- c('      <mxCell id="0"/>', '      <mxCell id="1" parent="0"/>')
-  y <- y_start
-  start_text <- .node_text(z$label[1L], z$n_remaining[1L], z$note[1L],
-                           100, show_percent, percent_digits,
-                           decimal.mark, big.mark)
-  cells <- c(cells, .mx_cell("start", start_text, paste0(green,"fontStyle=1;"),
-                             TRUE, x=x_main, y=y, width=box_width, height=box_height))
-  previous <- "start"; eid <- 0L
-  if (nrow(z) > 1L) for (i in 2:nrow(z)) {
-    y <- y + vertical_gap
-    did <- paste0("exclude_decision_",i-1L); xid <- paste0("excluded_",i-1L); rid <- paste0("remaining_",i-1L)
-    den <- if (percent_basis == "step") z$n_in[i] else initial_n
-    cells <- c(cells,
-      .mx_cell(did,paste0(z$label[i],"?"),diamond,TRUE,x=x_main,y=y,width=diamond_width,height=diamond_height),
-      .mx_cell(xid,.node_text("Excluded",z$n_removed[i],z$note[i],pct(z$n_removed[i],den),show_percent,percent_digits,decimal.mark,big.mark),red,TRUE,x=x_side,y=y+3,width=side_width,height=side_height))
-    eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),style=down,edge=TRUE,source=previous,target=did))
-    eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),"Yes",right,edge=TRUE,source=did,target=xid))
-    y <- y + vertical_gap
-    rden <- if (percent_basis == "step") z$n_in[i] else initial_n
-    cells<-c(cells,.mx_cell(rid,.node_text("Remaining",z$n_remaining[i],NULL,pct(z$n_remaining[i],rden),show_percent,percent_digits,decimal.mark,big.mark),green,TRUE,x=x_main,y=y,width=box_width,height=box_height))
-    eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),"No",down,edge=TRUE,source=did,target=rid)); previous<-rid
+asDrawio <- function(x, finalLabel = "Analysis sample", finalNote = NULL,
+                     showPercent = FALSE, percentDigits = 1L,
+                     percentBasis = c("step", "initial"),
+                     decimalMark = ".", bigMark = "'",
+                     pageName = "Cohort flow", xMain = 120, xSide = 500,
+                     yStart = 40, verticalGap = 170,
+                     boxWidth = 260, boxHeight = 85,
+                     diamondWidth = 260, diamondHeight = 110,
+                     sideWidth = 280, sideHeight = 105) {
+  .checkFlow(x)
+  percentBasis <- match.arg(percentBasis)
+  .validateDiagramArgs(finalLabel, finalNote, showPercent, percentDigits,
+                       decimalMark, bigMark)
+  .checkCharacterScalar(pageName, "pageName")
+  for (arg in c("xMain", "xSide", "yStart")) {
+    .checkNumber(get(arg), arg)
   }
-  y<-y+vertical_gap; fid<-"analysis_sample"
-  cells<-c(cells,.mx_cell(fid,.node_text(final_label,nrow(x$data),final_note,pct(nrow(x$data),initial_n),show_percent,percent_digits,decimal.mark,big.mark),green,TRUE,x=x_main,y=y,width=box_width,height=box_height))
-  eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),style=down,edge=TRUE,source=previous,target=fid)); previous<-fid
-  if (length(x$decisions)) for (j in seq_along(x$decisions)) {
-    d<-x$decisions[[j]]; y<-y+vertical_gap; did<-paste0("decision_",j); yid<-paste0("decision_yes_",j); nid<-paste0("decision_no_",j)
-    den<-if(percent_basis=="step") d$n else initial_n
-    dl<-if(is.na(d$note)) d$label else paste(d$label,d$note,sep="\n")
-    cells<-c(cells,.mx_cell(did,paste0(dl,"?"),diamond,TRUE,x=x_main,y=y,width=diamond_width,height=diamond_height),.mx_cell(yid,.node_text(d$yes,d$n_yes,NULL,pct(d$n_yes,den),show_percent,percent_digits,decimal.mark,big.mark),red,TRUE,x=x_side,y=y+3,width=side_width,height=side_height))
-    eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),style=down,edge=TRUE,source=previous,target=did)); eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),"Yes",right,edge=TRUE,source=did,target=yid))
-    y<-y+vertical_gap; cells<-c(cells,.mx_cell(nid,.node_text(d$no,d$n_no,NULL,pct(d$n_no,den),show_percent,percent_digits,decimal.mark,big.mark),green,TRUE,x=x_main,y=y,width=box_width,height=box_height)); eid<-eid+1L; cells<-c(cells,.mx_cell(paste0("edge_",eid),"No",down,edge=TRUE,source=did,target=nid)); if(!d$terminal) previous<-nid
+  for (arg in c("verticalGap", "boxWidth", "boxHeight", "diamondWidth",
+                "diamondHeight", "sideWidth", "sideHeight")) {
+    .checkNumber(get(arg), arg, positive = TRUE)
   }
-  graph<-paste(c('<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">','  <root>',cells,'  </root>','</mxGraphModel>'),collapse="\n")
-  paste0('<mxfile host="app.diagrams.net">\n  <diagram id="cohort-flow" name="',.xml_escape(page_name),'">\n',graph,'\n  </diagram>\n</mxfile>\n')
+
+  green <- paste0(
+    "rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;",
+    "strokeColor=#82b366;fontSize=13;"
+  )
+  red <- paste0(
+    "rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;",
+    "strokeColor=#b85450;fontSize=13;"
+  )
+  grey <- paste0(
+    "rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;",
+    "strokeColor=#999999;fontSize=13;"
+  )
+  blue <- paste0(
+    "rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;",
+    "strokeColor=#6c8ebf;fontSize=13;"
+  )
+  diamond <- paste0(
+    "rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;",
+    "strokeColor=#666666;fontSize=13;"
+  )
+  down <- paste0(
+    "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;",
+    "endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
+  )
+  right <- paste0(
+    "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;",
+    "endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+  )
+
+  cells <- c('      <mxCell id="0"/>',
+             '      <mxCell id="1" parent="0"/>')
+  y <- yStart
+  eid <- 0L
+  start <- x$steps[[1L]]
+  startText <- .nodeText(
+    start$label, start$nRemaining, start$note,
+    .safePct(start$nRemaining, x$initialN), showPercent,
+    percentDigits, decimalMark, bigMark
+  )
+  cells <- c(
+    cells,
+    .mxCell("start", startText, paste0(green, "fontStyle=1;"),
+            vertex = TRUE, x = xMain, y = y,
+            width = boxWidth, height = boxHeight)
+  )
+  previous <- "start"
+  finalAdded <- FALSE
+
+  addFinal <- function(cells, y, previous, eid) {
+    y <- y + verticalGap
+    n <- nrow(x$data)
+    denominator <- if (percentBasis == "step") n else x$initialN
+    text <- .nodeText(
+      finalLabel, n, finalNote, .safePct(n, denominator), showPercent,
+      percentDigits, decimalMark, bigMark
+    )
+    cells <- c(
+      cells,
+      .mxCell("analysis_sample", text, paste0(green, "fontStyle=1;"),
+              vertex = TRUE, x = xMain, y = y,
+              width = boxWidth, height = boxHeight)
+    )
+    eid <- eid + 1L
+    cells <- c(
+      cells,
+      .mxCell(paste0("edge_", eid), style = down, edge = TRUE,
+              source = previous, target = "analysis_sample")
+    )
+    list(cells = cells, y = y, previous = "analysis_sample", eid = eid)
+  }
+
+  if (length(x$steps) > 1L) {
+    for (s in x$steps[-1L]) {
+      if (s$type == "derive") next
+
+      if (s$type == "decide" && !finalAdded) {
+        added <- addFinal(cells, y, previous, eid)
+        cells <- added$cells
+        y <- added$y
+        previous <- added$previous
+        eid <- added$eid
+        finalAdded <- TRUE
+      }
+
+      y <- y + verticalGap
+      sid <- s$step
+      did <- paste0("decision_", sid)
+      den <- if (percentBasis == "step") s$nIn else x$initialN
+      question <- .questionText(s$label,
+                                if (s$type == "exclude") NULL else s$note)
+      cells <- c(
+        cells,
+        .mxCell(did, question, diamond, vertex = TRUE,
+                x = xMain, y = y, width = diamondWidth,
+                height = diamondHeight)
+      )
+      eid <- eid + 1L
+      cells <- c(
+        cells,
+        .mxCell(paste0("edge_", eid), style = down, edge = TRUE,
+                source = previous, target = did)
+      )
+
+      if (s$type == "exclude") {
+        yesId <- paste0("excluded_", sid)
+        noId <- paste0("remaining_", sid)
+        yesText <- .nodeText(
+          "Excluded", s$nRemoved, s$note, .safePct(s$nRemoved, den),
+          showPercent, percentDigits, decimalMark, bigMark
+        )
+        noText <- .nodeText(
+          "Remaining", s$nRemaining, NULL,
+          .safePct(s$nRemaining, den), showPercent, percentDigits,
+          decimalMark, bigMark
+        )
+        yesStyle <- red
+        noStyle <- green
+      } else {
+        yesId <- paste0("yes_", sid)
+        noId <- paste0("no_", sid)
+        yesText <- .nodeText(
+          s$yes, s$nYes, NULL, .safePct(s$nYes, den), showPercent,
+          percentDigits, decimalMark, bigMark
+        )
+        noText <- .nodeText(
+          s$no, s$nNo, NULL, .safePct(s$nNo, den), showPercent,
+          percentDigits, decimalMark, bigMark
+        )
+        yesStyle <- if (isTRUE(s$terminal)) blue else grey
+        noStyle <- if (isTRUE(s$terminal)) blue else green
+      }
+
+      cells <- c(
+        cells,
+        .mxCell(yesId, yesText, yesStyle, vertex = TRUE,
+                x = xSide, y = y + 3, width = sideWidth,
+                height = sideHeight)
+      )
+      eid <- eid + 1L
+      cells <- c(
+        cells,
+        .mxCell(paste0("edge_", eid), "Yes", right, edge = TRUE,
+                source = did, target = yesId)
+      )
+
+      y <- y + verticalGap
+      cells <- c(
+        cells,
+        .mxCell(noId, noText, noStyle, vertex = TRUE,
+                x = xMain, y = y, width = boxWidth, height = boxHeight)
+      )
+      eid <- eid + 1L
+      cells <- c(
+        cells,
+        .mxCell(paste0("edge_", eid), "No", down, edge = TRUE,
+                source = did, target = noId)
+      )
+      if (!isTRUE(s$terminal)) previous <- noId
+    }
+  }
+
+  if (!finalAdded) {
+    added <- addFinal(cells, y, previous, eid)
+    cells <- added$cells
+  }
+
+  graphOpen <- paste0(
+    '<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" ',
+    'guides="1" tooltips="1" connect="1" arrows="1" fold="1" ',
+    'page="1" pageScale="1" pageWidth="1169" pageHeight="1654" ',
+    'math="0" shadow="0">'
+  )
+  graph <- paste(
+    c(
+      graphOpen,
+      "  <root>", cells, "  </root>", "</mxGraphModel>"
+    ),
+    collapse = "\n"
+  )
+  enc2utf8(paste0(
+    '<?xml version="1.0" encoding="UTF-8"?>\n',
+    '<mxfile host="app.diagrams.net">\n',
+    '  <diagram id="cohort-flow" name="', .xmlEscape(pageName), '">\n',
+    graph, '\n  </diagram>\n</mxfile>\n'
+  ))
 }
 
 #' Write a draw.io file
-#' @inheritParams as_drawio
-#' @param file Output path. `.drawio` is added when missing.
-#' @return The normalized output path, invisibly.
+#'
+#' @inheritParams asDrawio
+#' @param file output path; `.drawio` is added when missing
+#' @param ... additional arguments passed to [asDrawio()]
+#'
+#' @return normalized output path, invisibly
 #' @export
-write_drawio <- function(x, file, ...) {
-  if (!grepl("\\.drawio$", file, ignore.case=TRUE)) file<-paste0(file,".drawio")
-  writeLines(as_drawio(x,...),file,useBytes=TRUE)
-  invisible(normalizePath(file,mustWork=FALSE))
+writeDrawio <- function(x, file, ...) {
+  .checkCharacterScalar(file, "file")
+  if (!grepl("[.]drawio$", file, ignore.case = TRUE)) {
+    file <- paste0(file, ".drawio")
+  }
+  .writeUtf8(asDrawio(x, ...), file)
 }

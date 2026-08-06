@@ -9,34 +9,35 @@ decide(
   condition,
   yes,
   no,
-  label = deparse(substitute(condition)),
+  label = NULL,
   note = NULL,
   na = c("no", "yes", "error")
 )
 }
 \arguments{
-\item{x}{A \code{CohortFlow} object.}
+\item{x}{\code{CohortFlow} object}
 
-\item{condition}{An unquoted logical expression evaluated in the current
-study sample.}
+\item{condition}{unquoted logical expression evaluated in the current study
+sample}
 
-\item{yes, no}{Labels for the true and false outcomes.}
+\item{yes, no}{character labels for the true and false outcomes}
 
-\item{label}{Character scalar describing the decision.}
+\item{label}{character scalar describing the decision; by default, the
+captured condition is used}
 
-\item{note}{Optional character vector with notes for the decision.}
+\item{note}{optional character vector with notes for the decision}
 
-\item{na}{How missing values are assigned: to \code{no}, to \code{yes}, or as an error.}
+\item{na}{assignment of missing values: no, yes, or error}
 }
 \value{
-\code{x}, invisibly, allowing use with \verb{|>}.
+updated \code{CohortFlow} object, invisibly
 }
 \description{
-Records a final binary classification. Once a terminal decision has been
-added, no later cohort steps can be appended.
+Records a final binary classification. Both outcomes are terminal, and no
+later cohort steps can be appended.
 }
 \examples{
-fc <- cohort_flow(data.frame(score = c(.2, .8))) |>
+fc <- cohortFlow(data.frame(score = c(.2, .8))) |>
   decide(score > .5, yes = "Positive", no = "Negative",
          label = "Score above threshold")
 }

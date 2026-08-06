@@ -1,38 +1,49 @@
 #' Exclude observations from a cohort flow
 #'
 #' Evaluates an exclusion condition against the current study sample, removes
-#' matching rows, and records counts, percentages, criterion text, and notes.
+#' matching rows, and records the criterion and resulting counts. Missing
+#' conditions may be kept, removed, or treated as an error.
 #'
-#' @param x A `CohortFlow` object.
-#' @param condition An unquoted logical expression evaluated in the current
-#'   study sample. `TRUE` identifies observations to remove.
-#' @param label Character scalar describing the exclusion criterion.
-#' @param note Optional character vector with notes for the step.
-#' @param na How missing values in `condition` are handled: keep them, remove
-#'   them, or raise an error.
+#' @param x `CohortFlow` object
+#' @param condition unquoted logical expression evaluated in the current study
+#'   sample; `TRUE` identifies observations to remove
+#' @param label character scalar describing the exclusion criterion; by default,
+#'   the captured condition is used
+#' @param note optional character vector with notes for the step
+#' @param na handling of missing values in `condition`: keep, remove, or error
 #'
-#' @return `x`, invisibly, allowing use with `|>`.
+#' @return updated `CohortFlow` object, invisibly
 #' @export
 #'
 #' @examples
-#' fc <- cohort_flow(data.frame(age = c(12, 22, 35))) |>
+#' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
 #'   exclude(age < 18, label = "Younger than 18 years")
-exclude <- function(x, condition, label = deparse(substitute(condition)),
-                    note = NULL, na = c("keep", "remove", "error")) {
-  .check_open(x)
+exclude <- function(x, condition, label = NULL, note = NULL,
+                    na = c("keep", "remove", "error")) {
+  .checkOpen(x)
+  if (missing(condition)) {
+    stop("`condition` is required.", call. = FALSE)
+  }
   na <- match.arg(na)
   expr <- substitute(condition)
-  idx <- .logical_index(expr, x$data, parent.frame(), na)
-  n_in <- nrow(x$data)
-  n_removed <- sum(idx)
-  x$data <- x$data[!idx, , drop = FALSE]
-  x$log <- rbind(x$log, data.frame(
-    step = nrow(x$log), type = "exclude", label = as.character(label),
-    note = .note_text(note), criterion = .capture_expr(expr), n_in = n_in,
-    n_event = n_removed, n_removed = n_removed,
-    n_remaining = nrow(x$data),
-    pct_removed = if (n_in) 100 * n_removed / n_in else NA_real_,
-    stringsAsFactors = FALSE
-  ))
+  if (is.null(label)) label <- .captureExpr(expr)
+  .checkCharacterScalar(label, "label")
+  note <- .noteText(note)
+
+  idx <- .logicalIndex(expr, x$data, parent.frame(), na)
+  nIn <- nrow(x$data)
+  nRemoved <- sum(idx)
+  newData <- x$data[!idx, , drop = FALSE]
+  step <- .newStep(
+    step = length(x$steps), type = "exclude", label = label, note = note,
+    criterion = .captureExpr(expr), nIn = nIn, nEvent = nRemoved,
+    nRemoved = nRemoved, nRemaining = nrow(newData),
+    pctEvent = .safePct(nRemoved, nIn),
+    pctRemoved = .safePct(nRemoved, nIn),
+    idsEvent = .eventIds(x, idx)
+  )
+
+  x$data <- newData
+  x$steps[[length(x$steps) + 1L]] <- step
   invisible(x)
 }

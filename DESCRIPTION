@@ -1,6 +1,6 @@
-Package: cohortflow
+Package: cohortFlow
 Title: Reproducible Study Sample Flowcharts
-Version: 0.0.0900
+Version: 0.0.0901
 Authors@R: person("Andri", "Signorell", role = c("aut", "cre"),
     email = "andri@signorell.net")
 Description: Provides a reproducible workflow for documenting study sample

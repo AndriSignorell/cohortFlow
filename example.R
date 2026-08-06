@@ -1,12 +1,13 @@
 
 
+devtools::document()
 devtools::load_all()
 
 
 d.set <- alloy::Pima
 
 
-fc <- cohort_flow(
+fc <- cohortFlow(
   d.set,
   label = "Total population >=25 years",
   note = "Only women older then 24 year"
@@ -34,10 +35,10 @@ summary(fc)
 fc
 
 
-flow_data(fc)
+flowData(fc)
+flowSteps(fc)
 
-flow_log(fc)
-flow_decisions(fc)
+flow
 
 
 write_drawio(

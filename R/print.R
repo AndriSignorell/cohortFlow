@@ -1,33 +1,42 @@
 #' Print a cohort flow
-#' @param x A `CohortFlow` object.
-#' @param ... Unused.
-#' @return `x`, invisibly.
+#'
+#' @param x `CohortFlow` object
+#' @param ... unused
+#'
+#' @return `x`, invisibly
 #' @export
 print.CohortFlow <- function(x, ...) {
+  .checkFlow(x)
+  z <- flowSteps(x)
+  events <- z[z$type != "derive",
+              c("step", "type", "label", "nIn", "nEvent",
+                "nRemoved", "nRemaining"), drop = FALSE]
   cat("<CohortFlow>\n")
-  z <- x$log[x$log$type %in% c("start", "exclude"),
-             c("step", "label", "n_in", "n_removed", "n_remaining",
-               "pct_removed"), drop = FALSE]
-  print(z, row.names = FALSE)
-  if (length(x$decisions)) {
-    cat("\nDecisions:\n")
-    for (d in x$decisions) {
-      cat(sprintf("  %s: %s = %s; %s = %s%s\n", d$label,
-                  d$yes, .format_n(d$n_yes), d$no, .format_n(d$n_no),
-                  if (d$terminal) " [terminal]" else ""))
-    }
+  print(events, row.names = FALSE)
+
+  derived <- z$label[z$type == "derive"]
+  if (length(derived)) {
+    cat("\nDerived variables: ", paste(derived, collapse = ", "), "\n",
+        sep = "")
   }
   invisible(x)
 }
 
 #' Summarize a cohort flow
-#' @param object A `CohortFlow` object.
-#' @param ... Unused.
-#' @return The flow log with cumulative counts and percentages added.
+#'
+#' @param object `CohortFlow` object
+#' @param ... unused
+#'
+#' @return chronological audit trail with cumulative exclusions added
 #' @export
 summary.CohortFlow <- function(object, ...) {
-  z <- object$log
-  z$cumulative_removed <- z$n_in[1L] - z$n_remaining
-  z$cumulative_removed_pct <- 100 * z$cumulative_removed / z$n_in[1L]
+  .checkFlow(object)
+  z <- flowSteps(object)
+  z$cumulativeRemoved <- object$initialN - z$nRemaining
+  z$cumulativeRemovedPct <- if (object$initialN > 0L) {
+    100 * z$cumulativeRemoved / object$initialN
+  } else {
+    rep(NA_real_, nrow(z))
+  }
   z
 }

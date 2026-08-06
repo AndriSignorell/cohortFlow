@@ -7,12 +7,12 @@
 \method{summary}{CohortFlow}(object, ...)
 }
 \arguments{
-\item{object}{A \code{CohortFlow} object.}
+\item{object}{\code{CohortFlow} object}
 
-\item{...}{Unused.}
+\item{...}{unused}
 }
 \value{
-The flow log with cumulative counts and percentages added.
+chronological audit trail with cumulative exclusions added
 }
 \description{
 Summarize a cohort flow
