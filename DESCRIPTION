@@ -1,0 +1,17 @@
+Package: cohortflow
+Title: Reproducible Study Sample Flowcharts
+Version: 0.0.0900
+Authors@R: person("Andri", "Signorell", role = c("aut", "cre"),
+    email = "andri@signorell.net")
+Description: Provides a reproducible workflow for documenting study sample
+    selection. Cohort construction steps are recorded directly in analysis
+    code and can be exported as editable flowcharts in draw.io or Mermaid
+    format. Counts, percentages, exclusion criteria, classification rules,
+    and notes remain synchronized with the underlying analysis.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0
