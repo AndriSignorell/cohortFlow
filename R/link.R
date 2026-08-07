@@ -1,3 +1,6 @@
+#' Link the cohort to a second data source
+#'
+#' @param x `CohortFlow` object
 #' @param with data frame to link to
 #' @param by character vector naming the key columns; when unnamed, the same
 #'   names are used in both data frames, otherwise `c(left = "right")`
@@ -18,17 +21,16 @@
 #' separators inside the key cannot create false matches. An observation whose
 #' key is missing in any component never matches, as in a database join.
 #'
-#' @rdname linkStep
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' registry <- data.frame(id = c(1, 3), dose = c(10, 20))
 #' cohortFlow(data.frame(id = 1:3), id = "id") |>
 #'   linkStep(registry, by = "id", label = "Linked to registry")
-linkStep.CohortFlow <- function(x, with, by, keep = c("matched", "all"),
+linkStep <- function(x, with, by, keep = c("matched", "all"),
                                 label = "Linked", note = NULL,
-                                suffix = ".linked", ...) {
-  .checkDots(...)
+                                suffix = ".linked") {
   .checkOpen(x)
   keep <- match.arg(keep)
   .checkCharacterScalar(label, "label")
@@ -90,6 +92,9 @@ linkStep.CohortFlow <- function(x, with, by, keep = c("matched", "all"),
   .addStep(x, step, newData, idx, mid = data, addedCols = addedCols)
 }
 
+#' Draw a random subsample
+#'
+#' @param x `CohortFlow` object
 #' @param n number of observations to draw
 #' @param prop proportion of the current sample to draw; exactly one of `n` and
 #'   `prop` must be given
@@ -103,15 +108,14 @@ linkStep.CohortFlow <- function(x, with, by, keep = c("matched", "all"),
 #' requires the seed to be part of the audit trail rather than of the script
 #' around it.
 #'
-#' @rdname takeSample
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' cohortFlow(data.frame(id = 1:100), id = "id") |>
 #'   takeSample(n = 10, seed = 1)
-takeSample.CohortFlow <- function(x, n = NULL, prop = NULL, seed = NULL,
-                                  label = "Random sample", note = NULL, ...) {
-  .checkDots(...)
+takeSample <- function(x, n = NULL, prop = NULL, seed = NULL,
+                                  label = "Random sample", note = NULL) {
   .checkOpen(x)
   .checkCharacterScalar(label, "label")
   note <- .checkNote(note)

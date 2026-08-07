@@ -28,8 +28,8 @@ test_that("as.data.frame returns the study sample and nobs its size", {
 })
 
 test_that("misspelled arguments are rejected rather than swallowed", {
-  expect_error(exclude(cohortFlow(d), age < 18, lable = "typo"), "Unused")
-  expect_error(takeSample(cohortFlow(d), n = 1, seeed = 1), "Unused")
+  expect_error(exclude(cohortFlow(d), age < 18, lable = "typo"), "nused argument")
+  expect_error(takeSample(cohortFlow(d), n = 1, seeed = 1), "nused argument")
 })
 
 test_that("attritionTable drops derivations and can be formatted", {

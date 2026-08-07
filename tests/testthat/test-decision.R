@@ -32,5 +32,5 @@ test_that("decision arguments are validated", {
   expect_error(decide(cohortFlow(d), score > .5, yes = "a", no = "b",
                       outcome = "arm"), "already exists")
   expect_error(branch(cohortFlow(d), score > .5, yes = "a", no = "b",
-                      outcome = "grp"), "Unused")
+                      outcome = "grp"), "nused argument")
 })

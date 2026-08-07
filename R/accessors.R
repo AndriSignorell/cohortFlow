@@ -130,6 +130,9 @@ flowExcluded <- function(x, step = NULL) {
   do.call(rbind, parts)
 }
 
+#' Undo the most recent steps
+#'
+#' @param x `CohortFlow` object
 #' @param n number of steps to remove
 #'
 #' @details
@@ -137,15 +140,14 @@ flowExcluded <- function(x, step = NULL) {
 #' sample itself. Requires `history = TRUE` in [cohortFlow()]. A terminal
 #' decision is reopened when it is undone.
 #'
-#' @rdname undo
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
 #'   exclude(age < 18)
 #' nobs(undo(fc))
-undo.CohortFlow <- function(x, n = 1L, ...) {
-  .checkDots(...)
+undo <- function(x, n = 1L) {
   .checkFlow(x)
   .checkWholeNumber(n, "n", minimum = 1L)
   if (!isTRUE(x$history)) {

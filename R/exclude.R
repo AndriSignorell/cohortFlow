@@ -1,3 +1,10 @@
+#' Exclude observations from a cohort flow
+#'
+#' Evaluates an exclusion condition against the current study sample, removes
+#' matching rows, and records the criterion and resulting counts. Missing
+#' conditions may be kept, removed, or treated as an error.
+#'
+#' @param x `CohortFlow` object
 #' @param condition unquoted logical expression evaluated in the current study
 #'   sample; the pronoun `.data` refers to the whole data frame. For
 #'   [exclude()], `TRUE` identifies observations to remove
@@ -6,15 +13,14 @@
 #' @param note optional character vector with notes for the step
 #' @param na handling of missing values in `condition`: keep, remove, or error
 #'
-#' @rdname exclude
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' cohortFlow(data.frame(age = c(12, 22, 35))) |>
 #'   exclude(age < 18, label = "Younger than 18 years")
-exclude.CohortFlow <- function(x, condition, label = NULL, note = NULL,
-                               na = c("keep", "remove", "error"), ...) {
-  .checkDots(...)
+exclude <- function(x, condition, label = NULL, note = NULL,
+                               na = c("keep", "remove", "error")) {
   if (missing(condition)) {
     stop("`condition` is required.", call. = FALSE)
   }
@@ -22,6 +28,14 @@ exclude.CohortFlow <- function(x, condition, label = NULL, note = NULL,
              match.arg(na), type = "exclude", removeOnTrue = TRUE)
 }
 
+#' Restrict a cohort flow to observations meeting a criterion
+#'
+#' The inclusion counterpart of [exclude()]. Rows for which `condition` is not
+#' `TRUE` leave the cohort. Missing values are handled explicitly rather than
+#' by negating the condition, because `include(!is.na(x))` and
+#' `exclude(is.na(x))` differ once `NA` enters the criterion itself.
+#'
+#' @param x `CohortFlow` object
 #' @param condition unquoted logical expression; `TRUE` identifies observations
 #'   to keep
 #' @param label character scalar describing the criterion; by default, the
@@ -29,15 +43,14 @@ exclude.CohortFlow <- function(x, condition, label = NULL, note = NULL,
 #' @param note optional character vector with notes for the step
 #' @param na handling of missing values in `condition`: keep, remove, or error
 #'
-#' @rdname include
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' cohortFlow(data.frame(age = c(12, 22, NA))) |>
 #'   include(age >= 18, label = "Adults", na = "remove")
-include.CohortFlow <- function(x, condition, label = NULL, note = NULL,
-                               na = c("remove", "keep", "error"), ...) {
-  .checkDots(...)
+include <- function(x, condition, label = NULL, note = NULL,
+                               na = c("remove", "keep", "error")) {
   if (missing(condition)) {
     stop("`condition` is required.", call. = FALSE)
   }
@@ -75,6 +88,9 @@ include.CohortFlow <- function(x, condition, label = NULL, note = NULL,
   switch(na, keep = "remove", remove = "keep", error = "error")
 }
 
+#' Exclude observations with an itemised list of reasons
+#'
+#' @param x `CohortFlow` object
 #' @param ... named logical expressions, one per reason; `TRUE` identifies
 #'   observations to remove
 #' @param label character scalar used as the title of the exclusion box
@@ -89,7 +105,7 @@ include.CohortFlow <- function(x, condition, label = NULL, note = NULL,
 #' regardless of `overlap`. With `overlap = "any"` the individual counts can
 #' therefore add up to more than the total.
 #'
-#' @rdname excludeReasons
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
@@ -98,7 +114,7 @@ include.CohortFlow <- function(x, condition, label = NULL, note = NULL,
 #'     "Younger than 18 years" = age < 18,
 #'     "No consent" = !consent
 #'   )
-excludeReasons.CohortFlow <- function(x, ..., label = "Excluded", note = NULL,
+excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
                                       overlap = c("first", "any"),
                                       na = c("keep", "remove", "error")) {
   .checkOpen(x)

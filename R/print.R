@@ -45,6 +45,9 @@ summary.CohortFlow <- function(object, ...) {
   z
 }
 
+#' Attrition table for reporting
+#'
+#' @param x `CohortFlow` object
 #' @param showPercent logical; add a percentage column
 #' @param percentDigits number of decimal places for percentages
 #' @param percentBasis denominator for percentages: the number entering the
@@ -58,19 +61,18 @@ summary.CohortFlow <- function(object, ...) {
 #' layout journals expect. Derivations are omitted, and steps that removed
 #' nothing keep their row so that the criterion remains documented.
 #'
-#' @rdname attritionTable
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
 #'   exclude(age < 18, label = "Younger than 18 years")
 #' attritionTable(fc)
-attritionTable.CohortFlow <- function(x, showPercent = TRUE,
+attritionTable <- function(x, showPercent = TRUE,
                                       percentDigits = 1L,
                                       percentBasis = c("step", "initial"),
                                       decimalMark = ".", bigMark = "'",
-                                      labels = NULL, format = FALSE, ...) {
-  .checkDots(...)
+                                      labels = NULL, format = FALSE) {
   percentBasis <- match.arg(percentBasis)
   .checkFlag(showPercent, "showPercent")
   .checkFlag(format, "format")

@@ -1,7 +1,7 @@
 Package: cohortflow
 Type: Package
 Title: Auditable Cohort Flow Charts
-Version: 0.2.1
+Version: 0.3.0
 Authors@R: person("Andri", "Signorell", role = c("aut", "cre"),
     email = "andri@signorell.net")
 Description: Builds a study cohort step by step and keeps a chronological

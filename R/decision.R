@@ -55,6 +55,9 @@
   x
 }
 
+#' Add a non-terminal side branch
+#'
+#' @param x `CohortFlow` object
 #' @param condition unquoted logical expression evaluated in the current study
 #'   sample; the pronoun `.data` refers to the whole data frame
 #' @param yes,no character labels for the true and false outcomes
@@ -69,15 +72,14 @@
 #' recover them. There is no `outcome` argument, because the retained sample
 #' would carry a constant column.
 #'
-#' @rdname branch
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' cohortFlow(data.frame(arm = c("A", "A", "B"))) |>
 #'   branch(arm == "B", yes = "Arm B", no = "Arm A")
-branch.CohortFlow <- function(x, condition, yes, no, label = NULL, note = NULL,
-                              na = c("no", "yes", "error"), ...) {
-  .checkDots(...)
+branch <- function(x, condition, yes, no, label = NULL, note = NULL,
+                              na = c("no", "yes", "error")) {
   if (missing(condition)) {
     stop("`condition` is required.", call. = FALSE)
   }
@@ -85,7 +87,10 @@ branch.CohortFlow <- function(x, condition, yes, no, label = NULL, note = NULL,
                note, match.arg(na), terminal = FALSE, outcome = NULL)
 }
 
-#' @inheritParams branch.CohortFlow
+#' Add a terminal decision
+#'
+#' @param x `CohortFlow` object
+#' @inheritParams branch
 #' @param outcome optional name of a new column holding the outcome labels
 #'
 #' @details
@@ -94,7 +99,7 @@ branch.CohortFlow <- function(x, condition, yes, no, label = NULL, note = NULL,
 #' the study sample, so `outcome` gives access to the classification of every
 #' remaining observation.
 #'
-#' @rdname decide
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
@@ -102,10 +107,9 @@ branch.CohortFlow <- function(x, condition, yes, no, label = NULL, note = NULL,
 #'   decide(score > .5, yes = "Positive", no = "Negative",
 #'          label = "Score above threshold", outcome = "result")
 #' flowData(fc)
-decide.CohortFlow <- function(x, condition, yes, no, label = NULL, note = NULL,
-                              na = c("no", "yes", "error"), outcome = NULL,
-                              ...) {
-  .checkDots(...)
+decide <- function(x, condition, yes, no, label = NULL, note = NULL,
+                              na = c("no", "yes", "error"),
+                   outcome = NULL) {
   if (missing(condition)) {
     stop("`condition` is required.", call. = FALSE)
   }

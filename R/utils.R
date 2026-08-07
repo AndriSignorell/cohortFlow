@@ -102,19 +102,6 @@
 # Kept for backward compatibility inside the package.
 .noteText <- .checkNote
 
-# Methods inherit `...` from their generic, which would otherwise swallow
-# misspelled or removed arguments without a word.
-.checkDots <- function(...) {
-  if (...length()) {
-    nms <- ...names()
-    nms <- if (is.null(nms)) rep("", ...length()) else nms
-    stop(sprintf("Unused argument(s): %s.",
-                 paste(ifelse(nzchar(nms), nms, "<unnamed>"),
-                       collapse = ", ")), call. = FALSE)
-  }
-  invisible(NULL)
-}
-
 # ---------------------------------------------------------------------------
 # Non-standard evaluation
 # ---------------------------------------------------------------------------

@@ -1,3 +1,6 @@
+#' Derive variables in the current study sample
+#'
+#' @param x `CohortFlow` object
 #' @param ... named expressions used to create or replace variables
 #'
 #' @details
@@ -6,13 +9,13 @@
 #' always refers to the current data frame. Either all derivations are applied,
 #' or none are applied if an expression fails.
 #'
-#' @rdname derive
+#' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
 #' cohortFlow(data.frame(x = 1:3)) |>
 #'   derive(x2 = x^2, high = x2 > 4)
-derive.CohortFlow <- function(x, ...) {
+derive <- function(x, ...) {
   .checkOpen(x)
   exprs <- as.list(substitute(list(...)))[-1L]
   if (!length(exprs)) return(x)
