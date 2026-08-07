@@ -53,15 +53,20 @@ test_that("keys of different storage modes still match", {
                                  keep = "all"))$z, c("p", "q", NA))
 })
 
-test_that("takeSample is reproducible and restores the seed", {
-  a <- takeSample(cohortFlow(d, id = "id"), n = 2, seed = 42)
-  b <- takeSample(cohortFlow(d, id = "id"), n = 2, seed = 42)
+test_that("takeSample is reproducible under a user-set seed", {
+  set.seed(42); a <- takeSample(cohortFlow(d, id = "id"), n = 2)
+  set.seed(42); b <- takeSample(cohortFlow(d, id = "id"), n = 2)
   expect_identical(flowData(a)$id, flowData(b)$id)
   expect_equal(nobs(a), 2L)
+})
 
-  set.seed(7); first <- runif(1)
-  set.seed(7); invisible(takeSample(cohortFlow(d), n = 2, seed = 99))
-  expect_identical(runif(1), first)
+test_that("takeSample draws from the global stream without reseeding it", {
+  # Per the suite RNG policy the function must neither seed nor restore.
+  set.seed(7)
+  expected <- sort(sample.int(4, 2))
+  set.seed(7)
+  expect_equal(sort(match(flowData(takeSample(cohortFlow(d, id = "id"),
+                                              n = 2))$id, d$id)), expected)
 })
 
 test_that("takeSample validates n and prop", {
@@ -69,5 +74,5 @@ test_that("takeSample validates n and prop", {
   expect_error(takeSample(cohortFlow(d)), "Exactly one")
   expect_error(takeSample(cohortFlow(d), n = 1, prop = .5), "Exactly one")
   expect_error(takeSample(cohortFlow(d), prop = 2), "between")
-  expect_equal(nobs(takeSample(cohortFlow(d), prop = .5, seed = 1)), 2L)
+  expect_equal(nobs(takeSample(cohortFlow(d), prop = .5)), 2L)
 })

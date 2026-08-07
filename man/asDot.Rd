@@ -17,7 +17,7 @@ asDot(
   style = c("diamond", "consort"),
   finalNode = c("auto", "always", "never"),
   showReasons = TRUE,
-  graphName = "cohortflow",
+  graphName = "cohortFlow",
   fontName = "Helvetica"
 )
 }

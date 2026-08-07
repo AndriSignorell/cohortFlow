@@ -1,4 +1,4 @@
 library(testthat)
-library(cohortflow)
+library(cohortFlow)
 
-test_check("cohortflow")
+test_check("cohortFlow")

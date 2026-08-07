@@ -10,7 +10,7 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
                       fig.height = 6)
-library(cohortflow)
+library(cohortFlow)
 ```
 
 ## The problem
@@ -21,7 +21,7 @@ for a flow chart of that sequence, reviewers ask for the numbers behind it, and
 six months later someone asks why the denominator changed. Reconstructing all
 of this from a script of `subset()` calls is the part that goes wrong.
 
-`cohortflow` keeps the study sample and its history in one object. Every step
+`cohortFlow` keeps the study sample and its history in one object. Every step
 records what it did, so the flow chart, the attrition table and the removed
 observations all come from the same source.
 
@@ -49,7 +49,7 @@ fc <- cohortFlow(patients, label = "Screened population", id = "id") |>
   ) |>
   linkStep(registry, by = "id", label = "Linked to registry") |>
   derive(highDose = dose >= 5) |>
-  takeSample(prop = 0.8, seed = 2024, label = "Validation subsample")
+  takeSample(prop = 0.8, label = "Validation subsample")
 
 print(fc)
 ```
@@ -85,7 +85,7 @@ cat(substr(asMermaid(fc, labels = flowLabels("de"), style = "consort"),
            1, 240))
 ```
 
-Set `options(cohortflow.labels = flowLabels("de"))` once to make that the
+Set `options(cohortFlow.labels = flowLabels("de"))` once to make that the
 default for a session or a report.
 
 ## Reading the audit trail
@@ -121,6 +121,10 @@ try a criterion interactively.
 nobs(fc)
 nobs(undo(fc, 2))
 ```
+
+`takeSample()` draws from the global random number stream and neither seeds
+nor restores it, following the suite's RNG policy — the `set.seed(4)` at the
+top of this vignette is what makes the subsample above reproducible.
 
 Both rely on `history = TRUE` in `cohortFlow()`, which keeps the removed rows
 and the changed columns. That cost is bounded by the data that actually leaves

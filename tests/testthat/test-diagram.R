@@ -62,6 +62,7 @@ test_that("mermaid and dot escape their own metacharacters", {
 })
 
 test_that("every step type survives every exporter", {
+  set.seed(1)
   dd <- data.frame(id = 1:40, age = c(rep(10, 4), rep(30, 36)),
                    consent = rep(c(TRUE, TRUE, TRUE, FALSE), 10))
   reg <- data.frame(id = 1:30, dose = 1)
@@ -69,7 +70,7 @@ test_that("every step type survives every exporter", {
     excludeReasons("Underage" = age < 18, "No consent" = !consent) |>
     derive(z = age * 2) |>
     linkStep(reg, by = "id") |>
-    takeSample(n = 2, seed = 5) |>
+    takeSample(n = 2) |>
     branch(z > 40, yes = "Side arm", no = "Main arm")
   for (st in c("diamond", "consort")) {
     expect_type(asMermaid(big, style = st, showPercent = TRUE), "character")

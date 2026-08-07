@@ -14,7 +14,7 @@ test_that("labels reach the exporters", {
 
 test_that("the session default can be set through an option", {
   fc <- exclude(cohortFlow(data.frame(a = 1:3)), a < 2)
-  withr <- options(cohortflow.labels = flowLabels("de"))
+  withr <- options(cohortFlow.labels = flowLabels("de"))
   on.exit(options(withr))
   expect_match(asMermaid(fc), "Ausgeschlossen")
 })

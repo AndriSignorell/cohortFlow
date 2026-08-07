@@ -19,9 +19,9 @@ object of class `knit_asis`
 \description{
 Emits a Mermaid code block, so that a flow object printed in a Quarto or
 R Markdown chunk becomes a diagram rather than a table. Arguments for
-[asMermaid()] are taken from the option `cohortflow.knitrArgs`; knitr's own
+[asMermaid()] are taken from the option `cohortFlow.knitrArgs`; knitr's own
 chunk options are not forwarded.
 }
 \examples{
-options(cohortflow.knitrArgs = list(style = "consort", showPercent = TRUE))
+options(cohortFlow.knitrArgs = list(style = "consort", showPercent = TRUE))
 }

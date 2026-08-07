@@ -19,7 +19,7 @@ Collects every user-visible string that the exporters would otherwise
 hard-code, so that diagrams can be produced in a language other than
 English. Individual entries can be overridden; unnamed defaults are taken
 from `language`. The default label set for a session can be stored in the
-option `cohortflow.labels`.
+option `cohortFlow.labels`.
 }
 \examples{
 flowLabels("de")

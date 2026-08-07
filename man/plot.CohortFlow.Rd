@@ -71,7 +71,7 @@ fraction of the plot width}
 
 \item{mar}{figure margins}
 
-\item{...}{further arguments passed to [graphics::text()]}
+\item{...}{further arguments passed to [text()]}
 }
 \value{
 the diagram model, invisibly

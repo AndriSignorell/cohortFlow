@@ -14,7 +14,7 @@
 #' @param border colour of box borders; `NA` suppresses them
 #' @param arrowCol colour of the connecting arrows, independent of `border`
 #' @param mar figure margins
-#' @param ... further arguments passed to [graphics::text()]
+#' @param ... further arguments passed to [text()]
 #'
 #' @return the diagram model, invisibly
 #' @export
@@ -56,9 +56,9 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
   xMain <- 0.28
   xSide <- 0.74
 
-  op <- graphics::par(mar = mar)
-  on.exit(graphics::par(op), add = TRUE)
-  graphics::plot.new()
+  op <- par(mar = mar)
+  on.exit(par(op), add = TRUE)
+  plot.new()
 
   # The layout is computed in "text line" units: one row holds the tallest box
   # plus a gap, and cex is derived from the device so that the labels actually
@@ -67,19 +67,19 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
   maxLines <- max(vapply(lines, length, integer(1)))
   rowUnit <- maxLines + 2.2
   pad <- maxLines / 2 + 1.4
-  graphics::plot.window(xlim = c(0, 1),
+  plot.window(xlim = c(0, 1),
                         ylim = c(g$rows * rowUnit + pad, -pad),
                         xaxs = "i", yaxs = "i")
 
-  cexFit <- 0.8 / abs(graphics::strheight("Mg", cex = 1))
+  cexFit <- 0.8 / abs(strheight("Mg", cex = 1))
   widths <- vapply(seq_along(g$nodes), function(i) {
     w <- if (g$nodes[[i]]$lane == "side") sideWidth else boxWidth
     # A rhombus only offers about half its bounding box to the label.
     if (g$nodes[[i]]$kind == "diamond") w <- w * 0.55
-    0.92 * w / max(graphics::strwidth(lines[[i]], cex = cexFit))
+    0.92 * w / max(strwidth(lines[[i]], cex = cexFit))
   }, numeric(1))
   cexUse <- cex * cexFit * min(1, min(widths))
-  lineHeight <- abs(graphics::strheight("Mg", cex = cexUse)) * 1.3
+  lineHeight <- abs(strheight("Mg", cex = cexUse)) * 1.3
 
   geom <- lapply(seq_along(g$nodes), function(i) {
     n <- g$nodes[[i]]
@@ -99,7 +99,7 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
       x0 <- if (opts$style == "diamond") from$x + from$w / 2 else from$x
       .flowArrow(x0, yAt, to$x - to$w / 2, yAt, arrowCol)
       if (nzchar(edge$label)) {
-        graphics::text((x0 + to$x - to$w / 2) / 2, yAt,
+        text((x0 + to$x - to$w / 2) / 2, yAt,
                        labels = edge$label, pos = 3, cex = cexUse * 0.85,
                        offset = 0.2)
       }
@@ -107,7 +107,7 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
       .flowArrow(from$x, from$y + from$h / 2, from$x, to$y - to$h / 2,
                  arrowCol)
       if (nzchar(edge$label)) {
-        graphics::text(from$x, (from$y + from$h / 2 + to$y - to$h / 2) / 2,
+        text(from$x, (from$y + from$h / 2 + to$y - to$h / 2) / 2,
                        labels = edge$label, pos = 4, cex = cexUse * 0.85,
                        offset = 0.2)
       }
@@ -117,17 +117,17 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
   for (z in geom) {
     bg <- fill[[z$node$class]]
     if (z$node$kind == "diamond") {
-      graphics::polygon(
+      polygon(
         c(z$x - z$w / 2, z$x, z$x + z$w / 2, z$x),
         c(z$y, z$y - z$h / 2, z$y, z$y + z$h / 2),
         col = bg, border = border
       )
     } else {
-      graphics::rect(z$x - z$w / 2, z$y - z$h / 2, z$x + z$w / 2,
+      rect(z$x - z$w / 2, z$y - z$h / 2, z$x + z$w / 2,
                      z$y + z$h / 2, col = bg, border = border)
     }
     yy <- z$y + (seq_along(z$lines) - (length(z$lines) + 1) / 2) * lineHeight
-    graphics::text(z$x, yy, labels = z$lines, cex = cexUse, ...)
+    text(z$x, yy, labels = z$lines, cex = cexUse, ...)
   }
 
   invisible(g)
@@ -136,5 +136,5 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
 # arrows() warns on zero-length segments, which occur whenever two boxes touch.
 .flowArrow <- function(x0, y0, x1, y1, col) {
   if (isTRUE(all.equal(c(x0, y0), c(x1, y1)))) return(invisible(NULL))
-  graphics::arrows(x0, y0, x1, y1, length = 0.08, col = col)
+  arrows(x0, y0, x1, y1, length = 0.08, col = col)
 }

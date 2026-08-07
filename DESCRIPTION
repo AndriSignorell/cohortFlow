@@ -1,15 +1,25 @@
-Package: cohortflow
+Package: cohortFlow
 Type: Package
 Title: Auditable Cohort Flow Charts
 Version: 0.3.0
-Authors@R: person("Andri", "Signorell", role = c("aut", "cre"),
-    email = "andri@signorell.net")
-Description: Builds a study cohort step by step and keeps a chronological
-    audit trail of every inclusion, exclusion, derivation, linkage and
-    decision. The resulting flow can be plotted with base graphics or
-    exported to Mermaid, Graphviz DOT and editable diagrams.net documents.
+Authors@R: c(
+    person("Andri", "Signorell", role = c("aut", "cre"),
+           email = "andri@signorell.net"),
+    person("OpenAI Codex", role = "ctb",
+           comment = "AI-assisted code and documentation review; all suggestions reviewed by the maintainer"),
+    person("Anthropic Claude", role = "ctb",
+           comment = "AI-assisted code and documentation review; all suggestions reviewed by the maintainer"))
+Description: Builds a study cohort step by step, carrying the data itself
+    rather than a summary of it, and keeps a chronological audit trail of
+    every inclusion, exclusion, derivation, linkage and decision. Counts,
+    percentages, the observations that left the cohort and the CONSORT-style
+    flow chart are all derived from that one record, so they cannot drift
+    apart. Diagrams are plotted with base graphics or exported to Mermaid,
+    Graphviz DOT and editable diagrams.net documents.
 License: GPL-3
 Encoding: UTF-8
+URL: https://github.com/AndriSignorell/cohortFlow
+BugReports: https://github.com/AndriSignorell/cohortFlow/issues
 Depends: R (>= 4.1)
 Imports: graphics, stats
 Suggests: knitr, rmarkdown, testthat (>= 3.0.0), xml2

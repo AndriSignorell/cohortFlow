@@ -21,3 +21,6 @@ pkgdown::build_reference_index()
 # for themes
 # https://bootswatch.com/
 
+
+
+available::available("cohortFlow", browse = FALSE)

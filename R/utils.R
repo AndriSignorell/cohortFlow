@@ -291,7 +291,7 @@
 
 .writeUtf8 <- function(text, file) {
   .checkCharacterScalar(file, "file")
-  con <- base::file(file, open = "wb")
+  con <- base::file(file, open = "wb")  # base:: needed: `file` is also the argument name
   on.exit(close(con), add = TRUE)
   writeLines(sub("\n$", "", enc2utf8(text)), con = con, useBytes = TRUE)
   close(con)

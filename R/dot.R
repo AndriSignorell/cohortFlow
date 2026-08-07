@@ -20,7 +20,7 @@ asDot <- function(x, finalLabel = NULL, finalNote = NULL, showPercent = FALSE,
                   decimalMark = ".", bigMark = "'", labels = NULL,
                   style = c("diamond", "consort"),
                   finalNode = c("auto", "always", "never"),
-                  showReasons = TRUE, graphName = "cohortflow",
+                  showReasons = TRUE, graphName = "cohortFlow",
                   fontName = "Helvetica") {
   .checkFlow(x)
   .checkCharacterScalar(graphName, "graphName")

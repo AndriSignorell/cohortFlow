@@ -24,7 +24,7 @@ fc <- cohortFlow(
   ) |>
   
   exclude(
-    !is.na(triceps),
+    is.na(triceps),
     label = "Triceps value must be known"
   ) |>
   
@@ -38,6 +38,9 @@ fc <- cohortFlow(
 summary(fc)
 fc
 
+plot(fc)
+
+as.data.frame(fc)
 
 flowData(fc)
 flowSteps(fc)
@@ -50,3 +53,4 @@ writeDrawio(
   file = "c:/temp/cohortflow/exflow.drawio"
 )
 
+cat(asMermaid(fc))

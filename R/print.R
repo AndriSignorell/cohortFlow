@@ -118,7 +118,7 @@ attritionTable <- function(x, showPercent = TRUE,
 #'
 #' Emits a Mermaid code block, so that a flow object printed in a Quarto or
 #' R Markdown chunk becomes a diagram rather than a table. Arguments for
-#' [asMermaid()] are taken from the option `cohortflow.knitrArgs`; knitr's own
+#' [asMermaid()] are taken from the option `cohortFlow.knitrArgs`; knitr's own
 #' chunk options are not forwarded.
 #'
 #' @param x `CohortFlow` object
@@ -129,12 +129,12 @@ attritionTable <- function(x, showPercent = TRUE,
 #' @exportS3Method knitr::knit_print
 #'
 #' @examples
-#' options(cohortflow.knitrArgs = list(style = "consort", showPercent = TRUE))
+#' options(cohortFlow.knitrArgs = list(style = "consort", showPercent = TRUE))
 knit_print.CohortFlow <- function(x, options = NULL, ...) {
   if (!requireNamespace("knitr", quietly = TRUE)) {
     return(print(x))
   }
-  args <- getOption("cohortflow.knitrArgs", list())
+  args <- getOption("cohortFlow.knitrArgs", list())
   args$x <- x
   args$fence <- "markdown"
   knitr::asis_output(paste0("\n", do.call(asMermaid, args), "\n"))

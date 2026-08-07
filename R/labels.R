@@ -4,7 +4,7 @@
 #' hard-code, so that diagrams can be produced in a language other than
 #' English. Individual entries can be overridden; unnamed defaults are taken
 #' from `language`. The default label set for a session can be stored in the
-#' option `cohortflow.labels`.
+#' option `cohortFlow.labels`.
 #'
 #' @param language built-in label set to start from
 #' @param ... named overrides for single labels, e.g. `excluded = "Ausschluss"`
@@ -60,7 +60,7 @@ print.CohortFlowLabels <- function(x, ...) {
 }
 
 .checkLabels <- function(labels) {
-  if (is.null(labels)) labels <- getOption("cohortflow.labels", flowLabels())
+  if (is.null(labels)) labels <- getOption("cohortFlow.labels", flowLabels())
   if (is.list(labels) && !inherits(labels, "CohortFlowLabels")) {
     labels <- do.call(flowLabels, labels)
   }

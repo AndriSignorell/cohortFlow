@@ -4,14 +4,7 @@
 \alias{takeSample}
 \title{Draw a random subsample}
 \usage{
-takeSample(
-  x,
-  n = NULL,
-  prop = NULL,
-  seed = NULL,
-  label = "Random sample",
-  note = NULL
-)
+takeSample(x, n = NULL, prop = NULL, label = "Random sample", note = NULL)
 }
 \arguments{
 \item{x}{`CohortFlow` object}
@@ -20,9 +13,6 @@ takeSample(
 
 \item{prop}{proportion of the current sample to draw; exactly one of `n` and
 `prop` must be given}
-
-\item{seed}{optional integer seed; the random number stream of the calling
-session is restored afterwards}
 
 \item{label}{character scalar describing the step}
 
@@ -35,11 +25,13 @@ updated `CohortFlow` object
 Draw a random subsample
 }
 \details{
-Random selection is an attrition step like any other, and reproducibility
-requires the seed to be part of the audit trail rather than of the script
-around it.
+Random selection is an attrition step like any other and belongs in the flow
+chart. The random number stream is left entirely to the caller: the function
+neither seeds nor restores it, so call [set.seed()] beforehand to obtain a
+reproducible subsample.
 }
 \examples{
+set.seed(1)
 cohortFlow(data.frame(id = 1:100), id = "id") |>
-  takeSample(n = 10, seed = 1)
+  takeSample(n = 10)
 }

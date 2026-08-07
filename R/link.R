@@ -98,24 +98,24 @@ linkStep <- function(x, with, by, keep = c("matched", "all"),
 #' @param n number of observations to draw
 #' @param prop proportion of the current sample to draw; exactly one of `n` and
 #'   `prop` must be given
-#' @param seed optional integer seed; the random number stream of the calling
-#'   session is restored afterwards
 #' @param label character scalar describing the step
 #' @param note optional character vector with notes for the step
 #'
 #' @details
-#' Random selection is an attrition step like any other, and reproducibility
-#' requires the seed to be part of the audit trail rather than of the script
-#' around it.
+#' Random selection is an attrition step like any other and belongs in the flow
+#' chart. The random number stream is left entirely to the caller: the function
+#' neither seeds nor restores it, so call [set.seed()] beforehand to obtain a
+#' reproducible subsample.
 #'
 #' @return updated `CohortFlow` object
 #' @export
 #'
 #' @examples
+#' set.seed(1)
 #' cohortFlow(data.frame(id = 1:100), id = "id") |>
-#'   takeSample(n = 10, seed = 1)
-takeSample <- function(x, n = NULL, prop = NULL, seed = NULL,
-                                  label = "Random sample", note = NULL) {
+#'   takeSample(n = 10)
+takeSample <- function(x, n = NULL, prop = NULL,
+                       label = "Random sample", note = NULL) {
   .checkOpen(x)
   .checkCharacterScalar(label, "label")
   note <- .checkNote(note)
@@ -136,17 +136,6 @@ takeSample <- function(x, n = NULL, prop = NULL, seed = NULL,
          call. = FALSE)
   }
 
-  if (!is.null(seed)) {
-    .checkWholeNumber(seed, "seed", minimum = -.Machine$integer.max)
-    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-      old <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
-      on.exit(assign(".Random.seed", old, envir = globalenv()), add = TRUE)
-    } else {
-      on.exit(suppressWarnings(rm(".Random.seed", envir = globalenv())),
-              add = TRUE)
-    }
-    set.seed(seed)
-  }
   drawn <- sort(sample.int(nIn, n))
   idx <- rep(TRUE, nIn)
   idx[drawn] <- FALSE
@@ -155,8 +144,7 @@ takeSample <- function(x, n = NULL, prop = NULL, seed = NULL,
   newData <- x$data[!idx, , drop = FALSE]
   step <- .newStep(
     step = length(x$steps), type = "sample", label = label, note = note,
-    criterion = if (is.null(seed)) sprintf("sample(n = %s)", n) else
-      sprintf("sample(n = %s, seed = %s)", n, seed),
+    criterion = sprintf("sample(n = %s)", n),
     nIn = nIn, nEvent = nRemoved, nRemoved = nRemoved,
     nRemaining = nrow(newData), pctEvent = .safePct(nRemoved, nIn),
     pctRemoved = .safePct(nRemoved, nIn), eventOnYes = FALSE,
