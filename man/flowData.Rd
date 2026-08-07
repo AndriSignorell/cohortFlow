@@ -2,12 +2,21 @@
 % Please edit documentation in R/accessors.R
 \name{flowData}
 \alias{flowData}
+\alias{as.data.frame.CohortFlow}
 \title{Extract the current cohort data}
 \usage{
 flowData(x)
+
+\method{as.data.frame}{CohortFlow}(x, row.names = NULL, optional = FALSE, ...)
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
+
+\item{row.names}{unused, for consistency with the generic}
+
+\item{optional}{unused, for consistency with the generic}
+
+\item{...}{unused}
 }
 \value{
 current cohort as a data frame

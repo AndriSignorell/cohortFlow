@@ -6,13 +6,17 @@
 \usage{
 asDrawio(
   x,
-  finalLabel = "Analysis sample",
+  finalLabel = NULL,
   finalNote = NULL,
   showPercent = FALSE,
   percentDigits = 1L,
   percentBasis = c("step", "initial"),
   decimalMark = ".",
   bigMark = "'",
+  labels = NULL,
+  style = c("diamond", "consort"),
+  finalNode = c("auto", "always", "never"),
+  showReasons = TRUE,
   pageName = "Cohort flow",
   xMain = 120,
   xSide = 500,
@@ -27,9 +31,10 @@ asDrawio(
 )
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
-\item{finalLabel}{label for the final analysis sample}
+\item{finalLabel}{label for the final analysis sample; defaults to the entry
+in `labels`}
 
 \item{finalNote}{optional note for the final sample}
 
@@ -37,10 +42,20 @@ asDrawio(
 
 \item{percentDigits}{number of decimal places for percentages}
 
-\item{percentBasis}{denominator for percentages: current step or initial
-population}
+\item{percentBasis}{denominator for percentages: the number entering the
+step, or the initial population}
 
 \item{decimalMark, bigMark}{number-formatting marks}
+
+\item{labels}{label set from [flowLabels()]}
+
+\item{style}{`"diamond"` draws a decision diamond per step, `"consort"`
+omits them and tees the exclusion boxes off the main arrow}
+
+\item{finalNode}{whether the analysis-sample box is drawn: `"auto"` reuses
+the last remaining-box, `"always"` adds a separate box, `"never"` omits it}
+
+\item{showReasons}{logical; itemise the reasons of [excludeReasons()]}
 
 \item{pageName}{name of the draw.io page}
 
@@ -59,7 +74,11 @@ character scalar containing UTF-8 draw.io XML
 }
 \description{
 Creates an editable diagrams.net document in chronological step order.
-Exclusions and non-terminal \code{yes} outcomes leave the main path horizontally;
-the remaining \code{no} path continues vertically. Terminal outcomes use neutral,
-matching colours.
+Exclusions and non-terminal `yes` outcomes leave the main path horizontally;
+the remaining `no` path continues vertically.
+}
+\examples{
+fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+  exclude(age < 18)
+substr(asDrawio(fc), 1, 40)
 }

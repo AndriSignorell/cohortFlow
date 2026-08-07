@@ -4,7 +4,13 @@
 \alias{cohortFlow}
 \title{Create a cohort flow}
 \usage{
-cohortFlow(data, label = "Initial sample", note = NULL, id = NULL)
+cohortFlow(
+  data,
+  label = "Initial sample",
+  note = NULL,
+  id = NULL,
+  history = TRUE
+)
 }
 \arguments{
 \item{data}{data frame containing the initial study population}
@@ -16,14 +22,22 @@ multiple elements are displayed on separate lines}
 
 \item{id}{optional character scalar naming a unique, non-missing identifier
 column; event identifiers are then retained in the audit trail}
+
+\item{history}{logical; keep a data snapshot per step}
 }
 \value{
-object of class \code{CohortFlow}
+object of class `CohortFlow`
 }
 \description{
 Creates a cohort-flow object containing the current study sample and a
 chronological audit trail. Modifying functions return an updated copy, so
 their result must be assigned or passed on with the base R pipe.
+}
+\details{
+With `history = TRUE` every step keeps the rows it removed and the columns
+it added or replaced, which is what makes [undo()] and [flowExcluded()]
+possible. The cost is bounded by the data that actually leaves the cohort,
+not by the number of steps; set it to `FALSE` when even that is too much.
 }
 \examples{
 fc <- cohortFlow(
@@ -32,4 +46,5 @@ fc <- cohortFlow(
   id = "id"
 ) |>
   exclude(!eligible, label = "Not eligible")
+fc
 }

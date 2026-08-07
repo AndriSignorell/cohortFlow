@@ -1,7 +1,11 @@
 
 
+
+
 devtools::document()
 devtools::load_all()
+
+devtools::check()
 
 
 d.set <- alloy::Pima
@@ -41,12 +45,8 @@ flowSteps(fc)
 flow
 
 
-write_drawio(
+writeDrawio(
   fc,
-  "parkinson_cohort_flow.drawio",
-  final_label = "Logistic regression sample",
-  show_percent = TRUE,
-  percent_basis = "step"
+  file = "c:/temp/cohortflow/exflow.drawio"
 )
-
 

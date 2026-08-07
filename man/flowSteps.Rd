@@ -7,7 +7,7 @@
 flowSteps(x, includeIds = FALSE)
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
 \item{includeIds}{logical; include event identifiers as a list column}
 }
@@ -16,6 +16,6 @@ data frame with one row per recorded step
 }
 \description{
 Derivations are included as steps but do not change cohort counts. When
-\code{includeIds = TRUE} and an identifier was supplied to \code{\link[=cohortFlow]{cohortFlow()}}, the
-list column \code{idsEvent} contains identifiers removed or assigned to \code{yes}.
+`includeIds = TRUE` and an identifier was supplied to [cohortFlow()], the
+list column `idsEvent` contains identifiers removed or assigned to `yes`.
 }

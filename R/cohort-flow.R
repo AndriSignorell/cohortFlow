@@ -4,12 +4,18 @@
 #' chronological audit trail. Modifying functions return an updated copy, so
 #' their result must be assigned or passed on with the base R pipe.
 #'
+#' With `history = TRUE` every step keeps the rows it removed and the columns
+#' it added or replaced, which is what makes [undo()] and [flowExcluded()]
+#' possible. The cost is bounded by the data that actually leaves the cohort,
+#' not by the number of steps; set it to `FALSE` when even that is too much.
+#'
 #' @param data data frame containing the initial study population
 #' @param label character scalar used to label the initial population
 #' @param note optional character vector with notes for the initial population;
 #'   multiple elements are displayed on separate lines
 #' @param id optional character scalar naming a unique, non-missing identifier
 #'   column; event identifiers are then retained in the audit trail
+#' @param history logical; keep a data snapshot per step
 #'
 #' @return object of class `CohortFlow`
 #' @export
@@ -21,13 +27,16 @@
 #'   id = "id"
 #' ) |>
 #'   exclude(!eligible, label = "Not eligible")
-cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL) {
+#' fc
+cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL,
+                       history = TRUE) {
   if (!is.data.frame(data)) {
     stop("`data` must be a data frame.", call. = FALSE)
   }
   .checkDataNames(data)
   .checkCharacterScalar(label, "label")
-  note <- .noteText(note)
+  .checkFlag(history, "history")
+  note <- .checkNote(note)
 
   data <- as.data.frame(data, optional = TRUE, stringsAsFactors = FALSE)
   if (!is.null(id)) {
@@ -35,12 +44,7 @@ cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL) {
     if (!id %in% names(data)) {
       stop("`id` must name one column in `data`.", call. = FALSE)
     }
-    idValue <- data[[id]]
-    if ((!is.atomic(idValue) && !is.factor(idValue)) ||
-        !is.null(dim(idValue)) || anyNA(idValue) || anyDuplicated(idValue)) {
-      stop("The identifier column must contain unique, non-missing values.",
-           call. = FALSE)
-    }
+    .checkIdColumn(data[[id]])
   }
 
   n <- nrow(data)
@@ -50,7 +54,16 @@ cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL) {
   )
   structure(
     list(data = data, id = id, initialN = n, terminal = FALSE,
-         steps = list(start)),
+         history = history, steps = list(start)),
     class = "CohortFlow"
   )
+}
+
+.checkIdColumn <- function(idValue) {
+  if ((!is.atomic(idValue) && !is.factor(idValue)) ||
+      !is.null(dim(idValue)) || anyNA(idValue) || anyDuplicated(idValue)) {
+    stop("The identifier column must contain unique, non-missing values.",
+         call. = FALSE)
+  }
+  invisible(idValue)
 }

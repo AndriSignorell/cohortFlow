@@ -7,12 +7,12 @@
 \method{print}{CohortFlow}(x, ...)
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
 \item{...}{unused}
 }
 \value{
-\code{x}, invisibly
+`x`, invisibly
 }
 \description{
 Print a cohort flow

@@ -6,7 +6,6 @@
 #' @return `x`, invisibly
 #' @export
 print.CohortFlow <- function(x, ...) {
-  .checkFlow(x)
   z <- flowSteps(x)
   events <- z[z$type != "derive",
               c("step", "type", "label", "nIn", "nEvent",
@@ -14,11 +13,17 @@ print.CohortFlow <- function(x, ...) {
   cat("<CohortFlow>\n")
   print(events, row.names = FALSE)
 
+  reasons <- flowReasons(x)
+  if (nrow(reasons)) {
+    cat("\nExclusion reasons:\n")
+    print(reasons[c("step", "reason", "n")], row.names = FALSE)
+  }
   derived <- z$label[z$type == "derive"]
   if (length(derived)) {
     cat("\nDerived variables: ", paste(derived, collapse = ", "), "\n",
         sep = "")
   }
+  if (isTRUE(x$terminal)) cat("\nFlow closed by a terminal decision.\n")
   invisible(x)
 }
 
@@ -30,7 +35,6 @@ print.CohortFlow <- function(x, ...) {
 #' @return chronological audit trail with cumulative exclusions added
 #' @export
 summary.CohortFlow <- function(object, ...) {
-  .checkFlow(object)
   z <- flowSteps(object)
   z$cumulativeRemoved <- object$initialN - z$nRemaining
   z$cumulativeRemovedPct <- if (object$initialN > 0L) {
@@ -39,4 +43,97 @@ summary.CohortFlow <- function(object, ...) {
     rep(NA_real_, nrow(z))
   }
   z
+}
+
+#' @param showPercent logical; add a percentage column
+#' @param percentDigits number of decimal places for percentages
+#' @param percentBasis denominator for percentages: the number entering the
+#'   step, or the initial population
+#' @param decimalMark,bigMark number-formatting marks
+#' @param labels label set from [flowLabels()]
+#' @param format logical; return formatted character columns instead of numbers
+#'
+#' @details
+#' A compact attrition table with one row per cohort-changing step, in the
+#' layout journals expect. Derivations are omitted, and steps that removed
+#' nothing keep their row so that the criterion remains documented.
+#'
+#' @rdname attritionTable
+#' @export
+#'
+#' @examples
+#' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+#'   exclude(age < 18, label = "Younger than 18 years")
+#' attritionTable(fc)
+attritionTable.CohortFlow <- function(x, showPercent = TRUE,
+                                      percentDigits = 1L,
+                                      percentBasis = c("step", "initial"),
+                                      decimalMark = ".", bigMark = "'",
+                                      labels = NULL, format = FALSE, ...) {
+  .checkDots(...)
+  percentBasis <- match.arg(percentBasis)
+  .checkFlag(showPercent, "showPercent")
+  .checkFlag(format, "format")
+  .checkWholeNumber(percentDigits, "percentDigits")
+  labels <- .checkLabels(labels)
+
+  z <- flowSteps(x)
+  z <- z[z$type != "derive", , drop = FALSE]
+  den <- if (percentBasis == "step") z$nIn else x$initialN
+  out <- data.frame(
+    step = z$step, type = z$type, label = z$label,
+    nIn = z$nIn, nRemoved = z$nRemoved, nRemaining = z$nRemaining,
+    stringsAsFactors = FALSE
+  )
+  if (showPercent) {
+    out$pctRemoved <- 100 * z$nRemoved / den
+    out$pctRemaining <- 100 * z$nRemaining / den
+    out$pctRemoved[!is.finite(den) | den <= 0] <- NA_real_
+    out$pctRemaining[!is.finite(den) | den <= 0] <- NA_real_
+  }
+  reasons <- flowReasons(x)
+  if (nrow(reasons)) {
+    out$reasons <- vapply(out$step, function(s) {
+      r <- reasons[reasons$step == s, , drop = FALSE]
+      if (!nrow(r)) return(NA_character_)
+      paste(sprintf("%s (%s%s)", r$reason, labels$count,
+                    .formatN(r$n, bigMark)), collapse = "; ")
+    }, character(1))
+  }
+  if (format) {
+    for (nm in c("nIn", "nRemoved", "nRemaining")) {
+      out[[nm]] <- .formatN(out[[nm]], bigMark)
+    }
+    for (nm in intersect(c("pctRemoved", "pctRemaining"), names(out))) {
+      out[[nm]] <- .formatPct(out[[nm]], percentDigits, decimalMark)
+    }
+  }
+  rownames(out) <- NULL
+  out
+}
+
+#' Render a cohort flow in knitr
+#'
+#' Emits a Mermaid code block, so that a flow object printed in a Quarto or
+#' R Markdown chunk becomes a diagram rather than a table. Arguments for
+#' [asMermaid()] are taken from the option `cohortflow.knitrArgs`; knitr's own
+#' chunk options are not forwarded.
+#'
+#' @param x `CohortFlow` object
+#' @param options chunk options supplied by knitr, unused
+#' @param ... unused
+#'
+#' @return object of class `knit_asis`
+#' @exportS3Method knitr::knit_print
+#'
+#' @examples
+#' options(cohortflow.knitrArgs = list(style = "consort", showPercent = TRUE))
+knit_print.CohortFlow <- function(x, options = NULL, ...) {
+  if (!requireNamespace("knitr", quietly = TRUE)) {
+    return(print(x))
+  }
+  args <- getOption("cohortflow.knitrArgs", list())
+  args$x <- x
+  args$fence <- "markdown"
+  knitr::asis_output(paste0("\n", do.call(asMermaid, args), "\n"))
 }

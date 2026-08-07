@@ -7,11 +7,11 @@
 writeMermaid(x, file, ...)
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
-\item{file}{output path}
+\item{file}{output path; `.mmd` is added when no extension is present}
 
-\item{...}{additional arguments passed to \code{\link[=asMermaid]{asMermaid()}}}
+\item{...}{additional arguments passed to [asMermaid()]}
 }
 \value{
 normalized output path, invisibly

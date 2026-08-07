@@ -1,17 +1,18 @@
-Package: cohortFlow
-Title: Reproducible Study Sample Flowcharts
-Version: 0.0.0901
+Package: cohortflow
+Type: Package
+Title: Auditable Cohort Flow Charts
+Version: 0.2.1
 Authors@R: person("Andri", "Signorell", role = c("aut", "cre"),
     email = "andri@signorell.net")
-Description: Provides a reproducible workflow for documenting study sample
-    selection. Cohort construction steps are recorded directly in analysis
-    code and can be exported as editable flowcharts in draw.io or Mermaid
-    format. Counts, percentages, exclusion criteria, classification rules,
-    and notes remain synchronized with the underlying analysis.
-License: MIT + file LICENSE
+Description: Builds a study cohort step by step and keeps a chronological
+    audit trail of every inclusion, exclusion, derivation, linkage and
+    decision. The resulting flow can be plotted with base graphics or
+    exported to Mermaid, Graphviz DOT and editable diagrams.net documents.
+License: GPL-3
 Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
-Suggests:
-    testthat (>= 3.0.0)
+Depends: R (>= 4.1)
+Imports: graphics, stats
+Suggests: knitr, rmarkdown, testthat (>= 3.0.0), xml2
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

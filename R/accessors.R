@@ -23,22 +23,143 @@ flowData <- function(x) {
 flowSteps <- function(x, includeIds = FALSE) {
   .checkFlow(x)
   .checkFlag(includeIds, "includeIds")
+  if (includeIds && is.null(x$id)) {
+    stop("`includeIds = TRUE` requires an identifier column; supply `id` in `cohortFlow()`.",
+         call. = FALSE)
+  }
 
-  rows <- lapply(x$steps, function(s) {
-    data.frame(
-      step = s$step, type = s$type, label = s$label, note = s$note,
-      criterion = s$criterion, nIn = s$nIn, nEvent = s$nEvent,
-      nRemoved = s$nRemoved, nRemaining = s$nRemaining,
-      pctEvent = s$pctEvent, pctRemoved = s$pctRemoved,
-      yes = s$yes, no = s$no, nYes = s$nYes, nNo = s$nNo,
-      pctYes = s$pctYes, pctNo = s$pctNo, terminal = s$terminal,
-      stringsAsFactors = FALSE
-    )
+  atomicFields <- c("step", "type", "label", "note", "criterion", "nIn",
+                    "nEvent", "nRemoved", "nRemaining", "pctEvent",
+                    "pctRemoved", "yes", "no", "nYes", "nNo", "pctYes",
+                    "pctNo", "terminal")
+  cols <- lapply(atomicFields, function(f) {
+    unlist(lapply(x$steps, function(s) s[[f]]), use.names = FALSE)
   })
-  out <- do.call(rbind, rows)
+  names(cols) <- atomicFields
+  out <- as.data.frame(cols, stringsAsFactors = FALSE)
   rownames(out) <- NULL
   if (includeIds) {
     out$idsEvent <- I(lapply(x$steps, function(s) s$idsEvent))
   }
   out
+}
+
+#' @param row.names unused, for consistency with the generic
+#' @param optional unused, for consistency with the generic
+#' @param ... unused
+#'
+#' @rdname flowData
+#' @export
+as.data.frame.CohortFlow <- function(x, row.names = NULL, optional = FALSE,
+                                     ...) {
+  # The study sample, which is what as.data.frame() is expected to give; the
+  # audit trail has its own accessor, flowSteps().
+  flowData(x)
+}
+
+#' Number of observations in the current study sample
+#'
+#' @param object `CohortFlow` object
+#' @param ... unused
+#'
+#' @return integer scalar
+#' @export
+nobs.CohortFlow <- function(object, ...) {
+  .checkFlow(object)
+  nrow(object$data)
+}
+
+#' Observations that left the cohort
+#'
+#' Returns the rows removed by one step, or by all steps, together with the
+#' step number and label that removed them. Only steps that actually removed
+#' observations contribute: a terminal [decide()] classifies without removing,
+#' and so does [linkStep()] with `keep = "all"`. Requires `history = TRUE` in
+#' [cohortFlow()].
+#'
+#' @param x `CohortFlow` object
+#' @param step optional step number; by default all removing steps are returned
+#'
+#' @return data frame of removed observations with the columns `.step` and
+#'   `.reason` prepended
+#' @export
+#'
+#' @examples
+#' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+#'   exclude(age < 18, label = "Younger than 18 years")
+#' flowExcluded(fc)
+flowExcluded <- function(x, step = NULL) {
+  .checkFlow(x)
+  if (!isTRUE(x$history)) {
+    stop("`flowExcluded()` requires `history = TRUE` in `cohortFlow()`.",
+         call. = FALSE)
+  }
+  steps <- x$steps
+  if (!is.null(step)) {
+    .checkWholeNumber(step, "step")
+    hit <- vapply(steps, function(s) identical(s$step, as.integer(step)),
+                  logical(1))
+    if (!any(hit)) stop("Unknown step number.", call. = FALSE)
+    steps <- steps[hit]
+  }
+  parts <- lapply(steps, function(s) {
+    if (is.null(s$removed) || !nrow(s$removed)) return(NULL)
+    cbind(.step = s$step, .reason = s$label, s$removed,
+          stringsAsFactors = FALSE)
+  })
+  parts <- Filter(Negate(is.null), parts)
+  if (!length(parts)) {
+    # An empty result keeps the same shape as a non-empty one.
+    return(cbind(.step = integer(0), .reason = character(0),
+                 x$data[0, , drop = FALSE], stringsAsFactors = FALSE))
+  }
+  out <- .rbindFill(parts)
+  rownames(out) <- NULL
+  out
+}
+
+# Steps taken before and after a derive() see different column sets, so the
+# pieces have to be aligned before they can be stacked.
+.rbindFill <- function(parts) {
+  nms <- unique(unlist(lapply(parts, names), use.names = FALSE))
+  parts <- lapply(parts, function(d) {
+    missing <- setdiff(nms, names(d))
+    for (nm in missing) d[[nm]] <- NA
+    d[nms]
+  })
+  do.call(rbind, parts)
+}
+
+#' @param n number of steps to remove
+#'
+#' @details
+#' Rewinds the flow to the state before the last `n` steps, including the study
+#' sample itself. Requires `history = TRUE` in [cohortFlow()]. A terminal
+#' decision is reopened when it is undone.
+#'
+#' @rdname undo
+#' @export
+#'
+#' @examples
+#' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+#'   exclude(age < 18)
+#' nobs(undo(fc))
+undo.CohortFlow <- function(x, n = 1L, ...) {
+  .checkDots(...)
+  .checkFlow(x)
+  .checkWholeNumber(n, "n", minimum = 1L)
+  if (!isTRUE(x$history)) {
+    stop("`undo()` requires `history = TRUE` in `cohortFlow()`.", call. = FALSE)
+  }
+  if (n > length(x$steps) - 1L) {
+    stop("Cannot undo the initial population.", call. = FALSE)
+  }
+  target <- length(x$steps) - as.integer(n) + 1L
+  for (k in rev(seq(target, length(x$steps)))) {
+    x$data <- .undoStep(x$data, x$steps[[k]])
+  }
+  x$steps <- x$steps[seq_len(target - 1L)]
+  x$terminal <- any(vapply(x$steps, function(s) isTRUE(s$terminal),
+                           logical(1)))
+  x
 }

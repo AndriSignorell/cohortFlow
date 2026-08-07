@@ -4,7 +4,7 @@ Rcpp::compileAttributes()
 devtools::clean_dll()
 devtools::check()
 devtools::install()
-devtools::build_manual(pkg = "C:/ProgramData/temp/DescToolsX")
+devtools::build_manual(pkg = "C:/Temp/cohortFlow")
 
 devtools::document()
 devtools::load_all()

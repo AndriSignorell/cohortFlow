@@ -6,23 +6,28 @@
 \usage{
 asMermaid(
   x,
-  direction = c("TB", "LR"),
-  finalLabel = "Analysis sample",
+  direction = c("TB", "LR", "BT", "RL"),
+  finalLabel = NULL,
   finalNote = NULL,
   showPercent = FALSE,
   percentDigits = 1L,
   percentBasis = c("step", "initial"),
   decimalMark = ".",
   bigMark = "'",
+  labels = NULL,
+  style = c("diamond", "consort"),
+  finalNode = c("auto", "always", "never"),
+  showReasons = TRUE,
   fence = c("none", "quarto", "markdown")
 )
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
-\item{direction}{Mermaid flow direction: top-to-bottom or left-to-right}
+\item{direction}{Mermaid flow direction}
 
-\item{finalLabel}{label for the final analysis sample}
+\item{finalLabel}{label for the final analysis sample; defaults to the entry
+in `labels`}
 
 \item{finalNote}{optional note for the final sample}
 
@@ -30,10 +35,20 @@ asMermaid(
 
 \item{percentDigits}{number of decimal places for percentages}
 
-\item{percentBasis}{denominator for percentages: current step or initial
-population}
+\item{percentBasis}{denominator for percentages: the number entering the
+step, or the initial population}
 
 \item{decimalMark, bigMark}{number-formatting marks}
+
+\item{labels}{label set from [flowLabels()]}
+
+\item{style}{`"diamond"` draws a decision diamond per step, `"consort"`
+omits them and tees the exclusion boxes off the main arrow}
+
+\item{finalNode}{whether the analysis-sample box is drawn: `"auto"` reuses
+the last remaining-box, `"always"` adds a separate box, `"never"` omits it}
+
+\item{showReasons}{logical; itemise the reasons of [excludeReasons()]}
 
 \item{fence}{output wrapper: raw Mermaid, Quarto, or Markdown}
 }
@@ -42,7 +57,12 @@ character scalar containing Mermaid source
 }
 \description{
 Cohort steps are rendered in their recorded order. Non-terminal branches
-continue along \code{no}; a terminal decision is drawn after the final analysis
+continue along `no`; a terminal decision is drawn after the final analysis
 sample. The result may be returned as raw Mermaid or in a Markdown/Quarto
 code fence.
+}
+\examples{
+fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+  exclude(age < 18, label = "Younger than 18 years")
+cat(asMermaid(fc))
 }

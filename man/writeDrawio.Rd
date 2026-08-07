@@ -7,11 +7,11 @@
 writeDrawio(x, file, ...)
 }
 \arguments{
-\item{x}{\code{CohortFlow} object}
+\item{x}{`CohortFlow` object}
 
-\item{file}{output path; \code{.drawio} is added when missing}
+\item{file}{output path; `.drawio` is added when missing}
 
-\item{...}{additional arguments passed to \code{\link[=asDrawio]{asDrawio()}}}
+\item{...}{additional arguments passed to [asDrawio()]}
 }
 \value{
 normalized output path, invisibly

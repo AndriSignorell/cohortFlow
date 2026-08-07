@@ -1,0 +1,154 @@
+---
+title: "Auditable cohort flows"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Auditable cohort flows}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 6)
+library(cohortflow)
+```
+
+## The problem
+
+Between the raw extract and the analysis sample lies a sequence of decisions:
+eligibility criteria, consent, record linkage, a random subsample. Journals ask
+for a flow chart of that sequence, reviewers ask for the numbers behind it, and
+six months later someone asks why the denominator changed. Reconstructing all
+of this from a script of `subset()` calls is the part that goes wrong.
+
+`cohortflow` keeps the study sample and its history in one object. Every step
+records what it did, so the flow chart, the attrition table and the removed
+observations all come from the same source.
+
+## Building a flow
+
+```{r}
+set.seed(4)
+patients <- data.frame(
+  id      = 1:800,
+  age     = sample(12:92, 800, replace = TRUE),
+  consent = sample(c(TRUE, FALSE), 800, replace = TRUE, prob = c(.9, .1)),
+  score   = runif(800)
+)
+registry <- data.frame(id = sample(800, 620), dose = rpois(620, 3))
+```
+
+Steps are chained with the base pipe. Each one returns an updated copy, so the
+result has to be assigned.
+
+```{r}
+fc <- cohortFlow(patients, label = "Screened population", id = "id") |>
+  excludeReasons(
+    "Younger than 18 years" = age < 18,
+    "No informed consent"   = !consent
+  ) |>
+  linkStep(registry, by = "id", label = "Linked to registry") |>
+  derive(highDose = dose >= 5) |>
+  takeSample(prop = 0.8, seed = 2024, label = "Validation subsample")
+
+print(fc)
+```
+
+`excludeReasons()` produces the itemised box that flow charts usually need. By
+default each observation is attributed to the first reason it meets, so the
+individual counts add up to the total; `overlap = "any"` counts an observation
+under every reason it meets instead.
+
+## Drawing it
+
+The `plot()` method needs nothing but base graphics. `style = "consort"` gives
+the conventional layout without decision diamonds; `style = "diamond"` makes
+the branching logic explicit.
+
+```{r}
+plot(fc, style = "consort", showPercent = TRUE)
+```
+
+The same diagram model feeds three exporters: `asMermaid()` for Quarto and
+GitHub, `asDot()` for Graphviz, and `asDrawio()` for an editable diagrams.net
+document when the figure needs manual polishing before submission.
+
+```{r}
+cat(substr(asMermaid(fc, style = "consort"), 1, 320))
+```
+
+Every user-visible string comes from `flowLabels()`, so a diagram can be
+produced in another language without touching the flow itself.
+
+```{r}
+cat(substr(asMermaid(fc, labels = flowLabels("de"), style = "consort"),
+           1, 240))
+```
+
+Set `options(cohortflow.labels = flowLabels("de"))` once to make that the
+default for a session or a report.
+
+## Reading the audit trail
+
+```{r}
+attritionTable(fc, format = TRUE)
+```
+
+`flowSteps()` returns the untouched record, including derivations and the
+captured criteria; `summary()` adds cumulative attrition. With an identifier
+column, `flowSteps(includeIds = TRUE)` names the observations behind every
+count.
+
+```{r}
+flowReasons(fc)
+```
+
+## Checking what left
+
+The rows removed by each step remain available, which is usually the quickest
+way to find out that a criterion did something other than what was intended.
+
+```{r}
+excluded <- flowExcluded(fc)
+head(excluded[c(".step", ".reason", "id", "age")], 4)
+table(excluded$.reason)
+```
+
+`undo()` rewinds the last steps, data included, which makes it practical to
+try a criterion interactively.
+
+```{r}
+nobs(fc)
+nobs(undo(fc, 2))
+```
+
+Both rely on `history = TRUE` in `cohortFlow()`, which keeps the removed rows
+and the changed columns. That cost is bounded by the data that actually leaves
+the cohort; `history = FALSE` switches it off for cohorts where even that is
+too much.
+
+## Branches and terminal decisions
+
+`branch()` splits off a group that leaves the active cohort; later steps then
+apply only to the remaining path. `decide()` closes the flow with a
+classification that removes nobody, and can write the result back into the
+study sample.
+
+```{r}
+final <- fc |>
+  branch(highDose, yes = "High-dose arm", no = "Standard arm") |>
+  decide(score > .5, yes = "Positive", no = "Negative",
+         label = "Screening result", outcome = "result")
+
+table(flowData(final)$result)
+plot(final, showPercent = TRUE)
+```
+
+Once a terminal decision has been recorded, no further cohort steps can be
+appended — the flow is closed.
+
+## In a report
+
+Printing a flow inside a Quarto or R Markdown chunk emits a Mermaid diagram
+rather than a table, so the chart in the manuscript and the numbers in the
+text cannot drift apart.

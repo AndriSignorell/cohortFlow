@@ -6,133 +6,70 @@
 #' code fence.
 #'
 #' @param x `CohortFlow` object
-#' @param direction Mermaid flow direction: top-to-bottom or left-to-right
-#' @param finalLabel label for the final analysis sample
+#' @param direction Mermaid flow direction
+#' @param finalLabel label for the final analysis sample; defaults to the entry
+#'   in `labels`
 #' @param finalNote optional note for the final sample
 #' @param showPercent logical; include percentages in count boxes
 #' @param percentDigits number of decimal places for percentages
-#' @param percentBasis denominator for percentages: current step or initial
-#'   population
+#' @param percentBasis denominator for percentages: the number entering the
+#'   step, or the initial population
 #' @param decimalMark,bigMark number-formatting marks
+#' @param labels label set from [flowLabels()]
+#' @param style `"diamond"` draws a decision diamond per step, `"consort"`
+#'   omits them and tees the exclusion boxes off the main arrow
+#' @param finalNode whether the analysis-sample box is drawn: `"auto"` reuses
+#'   the last remaining-box, `"always"` adds a separate box, `"never"` omits it
+#' @param showReasons logical; itemise the reasons of [excludeReasons()]
 #' @param fence output wrapper: raw Mermaid, Quarto, or Markdown
 #'
 #' @return character scalar containing Mermaid source
 #' @export
-asMermaid <- function(x, direction = c("TB", "LR"),
-                      finalLabel = "Analysis sample", finalNote = NULL,
+#'
+#' @examples
+#' fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>
+#'   exclude(age < 18, label = "Younger than 18 years")
+#' cat(asMermaid(fc))
+asMermaid <- function(x, direction = c("TB", "LR", "BT", "RL"),
+                      finalLabel = NULL, finalNote = NULL,
                       showPercent = FALSE, percentDigits = 1L,
                       percentBasis = c("step", "initial"),
-                      decimalMark = ".", bigMark = "'",
+                      decimalMark = ".", bigMark = "'", labels = NULL,
+                      style = c("diamond", "consort"),
+                      finalNode = c("auto", "always", "never"),
+                      showReasons = TRUE,
                       fence = c("none", "quarto", "markdown")) {
   .checkFlow(x)
   direction <- match.arg(direction)
-  percentBasis <- match.arg(percentBasis)
   fence <- match.arg(fence)
-  .validateDiagramArgs(finalLabel, finalNote, showPercent, percentDigits,
-                       decimalMark, bigMark)
+  opts <- .diagramOptions(finalLabel, finalNote, showPercent, percentDigits,
+                          match.arg(percentBasis), decimalMark, bigMark,
+                          labels, match.arg(style), match.arg(finalNode),
+                          showReasons)
+  g <- .flowGraph(x, opts)
 
   out <- c(
     paste("flowchart", direction),
     "  classDef keep fill:#dff0d8,stroke:#86b875,color:#111;",
+    "  classDef final fill:#dff0d8,stroke:#86b875,color:#111,font-weight:bold;",
     "  classDef remove fill:#f8d7da,stroke:#d98282,color:#111;",
     "  classDef side fill:#eeeeee,stroke:#999999,color:#111;",
     "  classDef outcome fill:#dae8fc,stroke:#6c8ebf,color:#111;",
     "  classDef decision fill:#fff,stroke:#666,color:#111;"
   )
 
-  start <- x$steps[[1L]]
-  startPct <- .safePct(start$nRemaining, x$initialN)
-  startText <- .nodeText(start$label, start$nRemaining, start$note,
-                         startPct, showPercent, percentDigits,
-                         decimalMark, bigMark)
-  out <- c(out, sprintf('  S0["%s"]:::keep',
-                        .mermaidEscape(startText)))
-  previous <- "S0"
-  finalAdded <- FALSE
-
-  addFinal <- function(out, previous) {
-    n <- nrow(x$data)
-    denominator <- if (percentBasis == "step") n else x$initialN
-    txt <- .nodeText(finalLabel, n, finalNote,
-                     .safePct(n, denominator), showPercent,
-                     percentDigits, decimalMark, bigMark)
-    list(
-      out = c(out, sprintf('  F0["%s"]:::keep', .mermaidEscape(txt)),
-              sprintf("  %s --> F0", previous)),
-      previous = "F0"
-    )
+  for (n in g$nodes) {
+    shape <- if (n$kind == "diamond") c('{"', '"}') else c('["', '"]')
+    out <- c(out, sprintf("  %s%s%s%s:::%s", .mermaidId(n$id), shape[1L],
+                          .mermaidEscape(n$text), shape[2L], n$class))
   }
-
-  if (length(x$steps) > 1L) {
-    for (s in x$steps[-1L]) {
-      if (s$type == "derive") next
-
-      if (s$type == "decide" && !finalAdded) {
-        added <- addFinal(out, previous)
-        out <- added$out
-        previous <- added$previous
-        finalAdded <- TRUE
-      }
-
-      sid <- s$step
-      did <- paste0("D", sid)
-      den <- if (percentBasis == "step") s$nIn else x$initialN
-      question <- .questionText(s$label,
-                                if (s$type == "exclude") NULL else s$note)
-      out <- c(out,
-               sprintf('  %s{"%s"}:::decision', did,
-                       .mermaidEscape(question)),
-               sprintf("  %s --> %s", previous, did))
-
-      if (s$type == "exclude") {
-        yesId <- paste0("X", sid)
-        noId <- paste0("R", sid)
-        yesText <- .nodeText(
-          "Excluded", s$nRemoved, s$note, .safePct(s$nRemoved, den),
-          showPercent, percentDigits, decimalMark, bigMark
-        )
-        noText <- .nodeText(
-          "Remaining", s$nRemaining, NULL,
-          .safePct(s$nRemaining, den), showPercent, percentDigits,
-          decimalMark, bigMark
-        )
-        out <- c(out,
-                 sprintf('  %s["%s"]:::remove', yesId,
-                         .mermaidEscape(yesText)),
-                 sprintf('  %s["%s"]:::keep', noId,
-                         .mermaidEscape(noText)),
-                 sprintf("  %s -->|Yes| %s", did, yesId),
-                 sprintf("  %s -->|No| %s", did, noId))
-        previous <- noId
-      } else {
-        yesId <- paste0("Y", sid)
-        noId <- paste0("N", sid)
-        terminal <- isTRUE(s$terminal)
-        nodeClass <- if (terminal) "outcome" else "side"
-        noClass <- if (terminal) "outcome" else "keep"
-        yesText <- .nodeText(
-          s$yes, s$nYes, NULL, .safePct(s$nYes, den), showPercent,
-          percentDigits, decimalMark, bigMark
-        )
-        noText <- .nodeText(
-          s$no, s$nNo, NULL, .safePct(s$nNo, den), showPercent,
-          percentDigits, decimalMark, bigMark
-        )
-        out <- c(out,
-                 sprintf('  %s["%s"]:::%s', yesId,
-                         .mermaidEscape(yesText), nodeClass),
-                 sprintf('  %s["%s"]:::%s', noId,
-                         .mermaidEscape(noText), noClass),
-                 sprintf("  %s -->|Yes| %s", did, yesId),
-                 sprintf("  %s -->|No| %s", did, noId))
-        if (!terminal) previous <- noId
-      }
-    }
-  }
-
-  if (!finalAdded) {
-    added <- addFinal(out, previous)
-    out <- added$out
+  for (edge in g$edges) {
+    out <- c(out, if (nzchar(edge$label)) {
+      sprintf("  %s -->|%s| %s", .mermaidId(edge$from),
+              .mermaidEscape(edge$label), .mermaidId(edge$to))
+    } else {
+      sprintf("  %s --> %s", .mermaidId(edge$from), .mermaidId(edge$to))
+    })
   }
 
   if (fence == "quarto") out <- c("```{mermaid}", out, "```")
@@ -140,14 +77,18 @@ asMermaid <- function(x, direction = c("TB", "LR"),
   paste(out, collapse = "\n")
 }
 
+.mermaidId <- function(id) gsub("[^A-Za-z0-9_]", "_", id)
+
 #' Write Mermaid output
 #'
 #' @inheritParams asMermaid
-#' @param file output path
+#' @param file output path; `.mmd` is added when no extension is present
 #' @param ... additional arguments passed to [asMermaid()]
 #'
 #' @return normalized output path, invisibly
 #' @export
 writeMermaid <- function(x, file, ...) {
+  .checkCharacterScalar(file, "file")
+  if (!grepl("[.][A-Za-z0-9]+$", file)) file <- paste0(file, ".mmd")
   .writeUtf8(asMermaid(x, ...), file)
 }
