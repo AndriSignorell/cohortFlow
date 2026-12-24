@@ -49,7 +49,9 @@ remaining-box for steps that select who stays (\code{\link[=include]{include()}}
 \code{\link[=takeSample]{takeSample()}})}
 
 \item{finalNode}{whether the analysis-sample box is drawn: \code{"auto"} reuses
-the last remaining-box, \code{"always"} adds a separate box, \code{"never"} omits it}
+the last remaining-box, or keeps a last box that already names the cohort
+(such as a branch outcome) unless \code{finalLabel} or \code{finalNote} is given;
+\code{"always"} adds a separate box, \code{"never"} omits it}
 
 \item{showReasons}{logical; itemise the reasons of \code{\link[=excludeReasons]{excludeReasons()}}}
 

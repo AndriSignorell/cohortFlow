@@ -1,7 +1,7 @@
 Package: cohortFlow
 Type: Package
 Title: Auditable Cohort Flow Charts
-Version: 0.3.1
+Version: 0.3.2
 Authors@R: 
     person("Andri", "Signorell", role = c("aut", "cre"),
            email = "andri@signorell.net")

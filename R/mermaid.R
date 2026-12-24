@@ -22,7 +22,9 @@
 #'   remaining-box for steps that select who stays ([include()], [linkStep()],
 #'   [takeSample()])
 #' @param finalNode whether the analysis-sample box is drawn: `"auto"` reuses
-#'   the last remaining-box, `"always"` adds a separate box, `"never"` omits it
+#'   the last remaining-box, or keeps a last box that already names the cohort
+#'   (such as a branch outcome) unless `finalLabel` or `finalNote` is given;
+#'   `"always"` adds a separate box, `"never"` omits it
 #' @param showReasons logical; itemise the reasons of [excludeReasons()]
 #' @param fence output wrapper: raw Mermaid, Quarto, or Markdown
 #'

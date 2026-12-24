@@ -43,6 +43,12 @@ sample through the flow instead of only recording counts.
 
 ## Fixes
 
+* Steps that exclude nobody no longer label the retained observations with the
+  exclusion criterion; the box reports "Remaining" and the zero count.
+* `finalLabel` and `finalNote` are no longer ignored when the last step removed
+  nobody or was a `branch()`.
+* `flowExcluded()` returns dates as text rather than as day numbers when a
+  column changed between a date and another class.
 * draw.io labels are escaped for HTML as well as XML; geometry values can no
   longer be written in scientific notation.
 * The trailing "Remaining" box and the analysis-sample box are no longer drawn

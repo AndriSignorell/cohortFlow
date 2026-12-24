@@ -13,6 +13,7 @@
                             bigMark = "'", labels = NULL, style = "diamond",
                             finalNode = "auto", showReasons = TRUE) {
   labels <- .checkLabels(labels)
+  customFinal <- !is.null(finalLabel) || !is.null(finalNote)
   if (is.null(finalLabel)) finalLabel <- labels$final
   .checkCharacterScalar(finalLabel, "finalLabel")
   finalNote <- .checkNote(finalNote, "finalNote")
@@ -28,6 +29,7 @@
     stop("`bigMark` must contain at most one character.", call. = FALSE)
   }
   list(finalLabel = finalLabel, finalNote = finalNote,
+       customFinal = customFinal,
        showPercent = showPercent, percentDigits = percentDigits,
        percentBasis = percentBasis, decimalMark = decimalMark,
        bigMark = bigMark, labels = labels, style = style,
@@ -72,10 +74,12 @@
   e$row <- 0
 
   addNode <- function(id, kind, text, class, lane, replaceable = FALSE,
-                      n = NA_integer_, pct = NA_real_, stepLabel = NULL) {
+                      n = NA_integer_, pct = NA_real_, stepLabel = NULL,
+                      lines = NULL) {
     e$nodes[[id]] <- list(id = id, kind = kind, text = text, class = class,
                           lane = lane, row = e$row, replaceable = replaceable,
-                          n = n, pct = pct, stepLabel = stepLabel)
+                          n = n, pct = pct, stepLabel = stepLabel,
+                          lines = lines)
     id
   }
   addEdge <- function(from, to, label = "", dir = "down", atRow = NA_real_) {
@@ -95,9 +99,9 @@
 
   # The analysis sample is the cohort of the box before it and therefore shows
   # that box's percentage, not a trivial 100% of itself.
-  finalText <- function(pct, stepLabel = NULL) {
+  finalText <- function(pct, stepLabel = NULL, lines = NULL) {
     .nodeText(paste(c(opts$finalLabel, stepLabel), collapse = ": "),
-              nrow(x$data), opts$finalNote, pct, opts)
+              nrow(x$data), opts$finalNote, pct, opts, lines = lines)
   }
   addFinal <- function(previous) {
     e$row <- e$row + 1
@@ -168,7 +172,8 @@
       # Nothing left the cohort, so there is no branch to draw: report the
       # step, and any counted-but-retained observations, on the main path.
       e$row <- e$row + 1
-      if (s$type %in% c("exclude", "reasons")) {
+      isExclusion <- s$type %in% c("exclude", "reasons")
+      if (isExclusion) {
         # The main count describes those retained, even when no one left.
         extra <- paste0(sideName, ": ", L$count, "0")
         if (s$type == "exclude" && !consort)
@@ -177,10 +182,16 @@
       } else extra <- if (isTRUE(sideN > 0)) {
         paste0(eventName, ": ", L$count, .formatN(sideN, opts$bigMark))
       } else NULL
+      # Kept with the node, so that relabelling it as the analysis sample does
+      # not drop the documentation of the step.
+      stepLines <- c(extra, .reasonLines(s, opts),
+                     if (!is.na(s$note)) s$note)
       addNode(paste0("main_", sid), "box",
-              .nodeText(label, s$nRemaining, s$note, mainPct, opts,
-                        lines = c(extra, .reasonLines(s, opts))),
-              "keep", "main", n = s$nRemaining, pct = mainPct)
+              .nodeText(label, s$nRemaining, NULL, mainPct, opts,
+                        lines = stepLines),
+              "keep", "main",
+              replaceable = isExclusion && opts$customFinal, n = s$nRemaining,
+              pct = mainPct, lines = stepLines)
       addEdge(previous, paste0("main_", sid))
       previous <- paste0("main_", sid)
       next
@@ -227,9 +238,9 @@
     if (duplicate && isTRUE(last$replaceable)) {
       # A trailing "Remaining" box and the analysis-sample box would carry the
       # same count: relabel instead of drawing both.
-      e$nodes[[previous]]$text <- finalText(last$pct, last$stepLabel)
+      e$nodes[[previous]]$text <- finalText(last$pct, last$stepLabel, last$lines)
       e$nodes[[previous]]$class <- "final"
-    } else if (duplicate) {
+    } else if (duplicate && !opts$customFinal) {
       # The last box already names the cohort (e.g. a branch outcome) and its
       # label is more informative than "Analysis sample": keep it as the end.
       e$nodes[[previous]]$class <- "final"

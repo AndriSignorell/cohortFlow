@@ -20,3 +20,25 @@ test_that("excluded dates remain readable across a change of class", {
   expect_identical(flowExcluded(f)$dt, dates[1:2])
   expect_s3_class(flowExcluded(f, step = 3)$dt, "Date")
 })
+
+test_that("finalLabel and finalNote are honoured whatever the last step was", {
+  f <- cohortFlow(data.frame(id = 1:4, age = 21:24))
+  last <- list(
+    exclude(f, age < 18, label = "Underage", note = "checked twice"),
+    excludeReasons(f, Underage = age < 18),
+    include(f, age >= 18, label = "Adults"),
+    linkStep(f, data.frame(id = 1:4), by = "id"),
+    branch(f, age > 22, yes = "A", no = "B"),
+    f
+  )
+  for (style in c("consort", "diamond")) {
+    for (x in last) {
+      txt <- asMermaid(x, style = style, finalLabel = "Final cohort",
+                       finalNote = "locked")
+      expect_match(txt, "Final cohort<br/>n = [24]<br/>.*locked")
+    }
+    expect_match(asMermaid(last[[1]], style = style, finalLabel = "Final"),
+                 "Final<br/>n = 4<br/>Excluded: Underage: n = 0<br/>checked twice",
+                 fixed = TRUE)
+  }
+})
