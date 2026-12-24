@@ -1,6 +1,7 @@
 #' Derive variables in the current study sample
 #'
-#' @param x `CohortFlow` object
+#' @param .flow `CohortFlow` object; the name starts with a dot so that a
+#'   variable called `x` can be derived
 #' @param ... named expressions used to create or replace variables
 #'
 #' @details
@@ -15,10 +16,10 @@
 #' @examples
 #' cohortFlow(data.frame(x = 1:3)) |>
 #'   derive(x2 = x^2, high = x2 > 4)
-derive <- function(x, ...) {
-  .checkOpen(x)
+derive <- function(.flow, ...) {
+  .checkOpen(.flow, ".flow")
   exprs <- as.list(substitute(list(...)))[-1L]
-  if (!length(exprs)) return(x)
+  if (!length(exprs)) return(.flow)
 
   nms <- names(exprs)
   if (is.null(nms) || any(!nzchar(nms))) {
@@ -27,18 +28,16 @@ derive <- function(x, ...) {
   if (anyDuplicated(nms)) {
     stop("Names in `derive()` must be unique within a call.", call. = FALSE)
   }
-  if (".data" %in% nms) {
-    stop("`.data` is reserved and cannot be derived.", call. = FALSE)
-  }
-  if (!is.null(x$id) && x$id %in% nms) {
+  .checkReserved(nms)
+  if (!is.null(.flow$id) && .flow$id %in% nms) {
     stop("The identifier column cannot be replaced by `derive()`.",
          call. = FALSE)
   }
 
-  data <- x$data
+  data <- .flow$data
   n <- nrow(data)
   mask <- .dataMask(data, parent.frame())
-  steps <- x$steps
+  steps <- .flow$steps
 
   for (i in seq_along(exprs)) {
     value <- eval(exprs[[i]], envir = mask)
@@ -50,7 +49,7 @@ derive <- function(x, ...) {
     if (!n && length(value) == 1L) value <- value[FALSE]
 
     existed <- nms[i] %in% names(data)
-    changed <- if (existed && isTRUE(x$history)) {
+    changed <- if (existed && isTRUE(.flow$history)) {
       stats::setNames(list(data[[nms[i]]]), nms[i])
     } else NULL
     data[[nms[i]]] <- value
@@ -60,12 +59,12 @@ derive <- function(x, ...) {
       step = length(steps), type = "derive", label = nms[i],
       criterion = .captureExpr(exprs[[i]]), nIn = n, nRemoved = 0L,
       nRemaining = n, pctRemoved = 0,
-      addedCols = if (!existed && isTRUE(x$history)) nms[i] else NULL,
+      addedCols = if (!existed && isTRUE(.flow$history)) nms[i] else NULL,
       changedCols = changed
     )
   }
 
-  x$data <- data
-  x$steps <- steps
-  x
+  .flow$data <- data
+  .flow$steps <- steps
+  .flow
 }

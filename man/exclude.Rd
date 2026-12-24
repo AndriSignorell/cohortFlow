@@ -13,21 +13,21 @@ exclude(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{condition}{unquoted logical expression evaluated in the current study
-sample; the pronoun `.data` refers to the whole data frame. For
-[exclude()], `TRUE` identifies observations to remove}
+sample; the pronoun \code{.data} refers to the whole data frame. For
+\code{\link[=exclude]{exclude()}}, \code{TRUE} identifies observations to remove}
 
 \item{label}{character scalar describing the criterion; by default, the
 captured condition is used}
 
 \item{note}{optional character vector with notes for the step}
 
-\item{na}{handling of missing values in `condition`: keep, remove, or error}
+\item{na}{handling of missing values in \code{condition}: keep, remove, or error}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Evaluates an exclusion condition against the current study sample, removes

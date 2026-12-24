@@ -12,13 +12,14 @@ chart, the attrition table and the removed observations all come from the same
 record.
 
 ```r
+set.seed(2024)
 fc <- cohortFlow(patients, label = "Screened population", id = "id") |>
   excludeReasons(
     "Younger than 18 years" = age < 18,
     "No informed consent"   = !consent
   ) |>
   linkStep(registry, by = "id", label = "Linked to registry") |>
-  takeSample(prop = 0.8, seed = 2024)
+  takeSample(prop = 0.8)
 
 plot(fc, style = "consort", showPercent = TRUE)
 attritionTable(fc, format = TRUE)
@@ -26,7 +27,7 @@ flowExcluded(fc)
 ```
 
 Diagrams can also be exported with `asMermaid()`, `asDot()` and `asDrawio()`.
-`flowLabels()` translates every user-visible string.
+`flowLabels()` translates the text the diagrams add (English, German, French).
 
 ## Related packages
 

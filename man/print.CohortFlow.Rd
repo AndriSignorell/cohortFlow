@@ -7,13 +7,14 @@
 \method{print}{CohortFlow}(x, ...)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{...}{unused}
 }
 \value{
-`x`, invisibly
+\code{x}, invisibly
 }
 \description{
-Print a cohort flow
+The column \code{nMissing} appears as soon as a step met missing values in its
+condition; see \code{\link[=flowSteps]{flowSteps()}}.
 }

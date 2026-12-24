@@ -9,7 +9,8 @@
 #' possible. The cost is bounded by the data that actually leaves the cohort,
 #' not by the number of steps; set it to `FALSE` when even that is too much.
 #'
-#' @param data data frame containing the initial study population
+#' @param data data frame containing the initial study population; the column
+#'   names `.data`, `.step` and `.reason` are reserved
 #' @param label character scalar used to label the initial population
 #' @param note optional character vector with notes for the initial population;
 #'   multiple elements are displayed on separate lines
@@ -37,6 +38,7 @@ cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL,
   .checkCharacterScalar(label, "label")
   .checkFlag(history, "history")
   note <- .checkNote(note)
+  labelKey <- if (missing(label)) "initial" else NA_character_
 
   data <- as.data.frame(data, optional = TRUE, stringsAsFactors = FALSE)
   if (!is.null(id)) {
@@ -50,7 +52,8 @@ cohortFlow <- function(data, label = "Initial sample", note = NULL, id = NULL,
   n <- nrow(data)
   start <- .newStep(
     step = 0L, type = "start", label = label, note = note,
-    nIn = n, nRemoved = 0L, nRemaining = n, pctRemoved = 0
+    nIn = n, nRemoved = 0L, nRemaining = n, pctRemoved = 0,
+    labelKey = labelKey
   )
   structure(
     list(data = data, id = id, initialN = n, terminal = FALSE,

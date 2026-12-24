@@ -114,3 +114,51 @@ test_that("writers add extensions and produce no trailing blank line", {
   last <- readLines(p1, warn = FALSE)
   expect_true(nzchar(last[length(last)]))
 })
+
+nodeText <- function(x, id, ...) {
+  g <- .flowGraph(x, .diagramOptions(...))
+  Filter(function(n) n$id == id, g$nodes)[[1L]]$text
+}
+
+test_that("the consort style keeps the label of every step", {
+  expect_match(nodeText(fc, "side_1", style = "consort"),
+               "^Excluded: Underage\n")
+
+  steps <- cohortFlow(d, id = "id") |>
+    include(age >= 18, label = "Adults") |>
+    linkStep(data.frame(id = 1:8), by = "id", label = "In registry") |>
+    branch(consent, yes = "Arm A", no = "Arm B", label = "Consented?",
+           note = "by letter")
+  expect_match(nodeText(steps, "side_1", style = "consort"), "^Excluded\n")
+  expect_match(nodeText(steps, "main_1", style = "consort"), "^Adults\n")
+  expect_match(nodeText(steps, "side_2", style = "consort"), "^Not linked\n")
+  expect_match(nodeText(steps, "main_2", style = "consort"), "^In registry\n")
+  expect_match(nodeText(steps, "side_3", style = "consort"),
+               "^Consented: Arm A\n.*by letter$")
+  expect_match(nodeText(steps, "main_3", style = "consort"),
+               "^Consented: Arm B\n")
+
+  last <- include(cohortFlow(d), age >= 18, label = "Adults")
+  expect_match(nodeText(last, "main_1", style = "consort"),
+               "^Analysis sample: Adults\n")
+})
+
+test_that("the analysis sample shows the percentage of the step before it", {
+  for (fn in c("auto", "always")) {
+    id <- if (fn == "auto") "main_1" else "final"
+    expect_match(nodeText(fc, id, showPercent = TRUE, finalNode = fn),
+                 "(70.0%)", fixed = TRUE)
+  }
+})
+
+test_that("mermaid edge labels are quoted", {
+  expect_match(asMermaid(fc, labels = flowLabels(yes = "Yes (out)")),
+               '-->|"Yes (out)"|', fixed = TRUE)
+})
+
+test_that("every line of an itemised DOT box is terminated", {
+  fr <- excludeReasons(cohortFlow(d), "Underage" = age < 18,
+                       "No consent" = !consent)
+  expect_match(asDot(fr), 'No consent (n = 4)\\l"', fixed = TRUE)
+  expect_match(asDot(fc), 'Initial sample\\nn = 10"', fixed = TRUE)
+})

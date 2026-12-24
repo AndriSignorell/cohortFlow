@@ -16,7 +16,7 @@ attritionTable(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{showPercent}{logical; add a percentage column}
 
@@ -27,12 +27,15 @@ step, or the initial population}
 
 \item{decimalMark, bigMark}{number-formatting marks}
 
-\item{labels}{label set from [flowLabels()]}
+\item{labels}{label set from \code{\link[=flowLabels]{flowLabels()}}}
 
 \item{format}{logical; return formatted character columns instead of numbers}
 }
 \value{
-updated `CohortFlow` object
+data frame with one row per cohort-changing step and the columns
+\code{step}, \code{type}, \code{label}, \code{nIn}, \code{nRemoved} and \code{nRemaining}, followed by
+\code{pctRemoved} and \code{pctRemaining} if \code{showPercent = TRUE} and by \code{reasons} if
+the flow contains \code{\link[=excludeReasons]{excludeReasons()}} steps
 }
 \description{
 Attrition table for reporting

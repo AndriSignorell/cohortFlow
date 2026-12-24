@@ -76,3 +76,23 @@ test_that("takeSample validates n and prop", {
   expect_error(takeSample(cohortFlow(d), prop = 2), "between")
   expect_equal(nobs(takeSample(cohortFlow(d), prop = .5)), 2L)
 })
+
+test_that("factor keys are compared by label, never by code", {
+  a <- data.frame(pid = factor(c("101", "205", "309")))
+  b <- data.frame(pid = c("1", "2", "205"), dose = c(10, 20, 30))
+  fc <- linkStep(cohortFlow(a), b, by = "pid")
+  expect_equal(as.character(flowData(fc)$pid), "205")
+  expect_equal(flowData(fc)$dose, 30)
+})
+
+test_that("incompatible key types are an error", {
+  expect_error(linkStep(cohortFlow(data.frame(k = "2024-01-01")),
+                        data.frame(k = as.Date("2024-01-01")), by = "k"),
+               "incompatible types")
+})
+
+test_that("prop is not subject to floating-point truncation", {
+  f <- cohortFlow(data.frame(a = 1:100))
+  expect_equal(nobs(takeSample(f, prop = 0.29)), 29L)
+  expect_equal(nobs(takeSample(f, prop = 0.57)), 57L)
+})

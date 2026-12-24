@@ -7,21 +7,29 @@
 \method{knit_print}{CohortFlow}(x, options = NULL, ...)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{options}{chunk options supplied by knitr, unused}
 
 \item{...}{unused}
 }
 \value{
-object of class `knit_asis`
+object of class \code{knit_asis}; empty when the flow was plotted
 }
 \description{
-Emits a Mermaid code block, so that a flow object printed in a Quarto or
-R Markdown chunk becomes a diagram rather than a table. Arguments for
-[asMermaid()] are taken from the option `cohortFlow.knitrArgs`; knitr's own
+Turns a flow object printed in a Quarto or R Markdown chunk into a diagram
+rather than a table. Quarto documents with HTML output receive a Mermaid
+cell; everywhere else, where Mermaid source would remain plain text, the flow
+is drawn with the \link[=plot.CohortFlow]{plot()} method.
+}
+\details{
+Arguments for \code{\link[=asMermaid]{asMermaid()}} and the plot method are taken from the option
+\code{cohortFlow.knitrArgs}, each of them receiving the ones it knows. knitr's own
 chunk options are not forwarded.
 }
 \examples{
-options(cohortFlow.knitrArgs = list(style = "consort", showPercent = TRUE))
+op <- options(cohortFlow.knitrArgs = list(style = "consort",
+                                          showPercent = TRUE))
+# ... flows printed in a chunk now use the CONSORT layout ...
+options(op)
 }

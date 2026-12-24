@@ -29,14 +29,16 @@ export(undo)
 export(writeDot)
 export(writeDrawio)
 export(writeMermaid)
-importFrom(graphics,arrows)
-importFrom(graphics,par)
-importFrom(graphics,plot.new)
-importFrom(graphics,plot.window)
-importFrom(graphics,polygon)
-importFrom(graphics,rect)
-importFrom(graphics,segments)
-importFrom(graphics,strheight)
-importFrom(graphics,strwidth)
-importFrom(graphics,text)
+importFrom(graphics,
+  arrows,
+  par,
+  plot.new,
+  plot.window,
+  polygon,
+  rect,
+  segments,
+  strheight,
+  strwidth,
+  text
+)
 importFrom(stats,nobs)

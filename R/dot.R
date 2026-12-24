@@ -48,7 +48,7 @@ asDot <- function(x, finalLabel = NULL, finalNote = NULL, showPercent = FALSE,
     nodeStyle <- if (n$kind == "diamond") "filled" else "filled,rounded"
     out <- c(out, sprintf(
       '  "%s" [label = "%s", shape = %s, style = "%s", fillcolor = "%s", color = "%s"];',
-      .dotEscape(n$id), .dotEscape(n$text), shape, nodeStyle,
+      .dotEscape(n$id), .dotLabel(n$text), shape, nodeStyle,
       fill[[n$class]], stroke[[n$class]]
     ))
   }
@@ -70,6 +70,13 @@ asDot <- function(x, finalLabel = NULL, finalNote = NULL, showPercent = FALSE,
     }
   }
   paste(c(out, "}"), collapse = "\n")
+}
+
+# Itemised boxes are left-justified, all others centred. "\\l" terminates a line
+# rather than separating two, so the last line needs one as well.
+.dotLabel <- function(text) {
+  if (!grepl("\n- ", text, fixed = TRUE)) return(.dotEscape(text))
+  paste0(.dotEscape(text, eol = "\\l"), "\\l")
 }
 
 #' Write a Graphviz DOT file

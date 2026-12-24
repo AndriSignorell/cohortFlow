@@ -47,14 +47,23 @@
   if (is.null(nms) || any(!nzchar(nms)) || anyDuplicated(nms)) {
     stop("`data` must have unique, non-empty column names.", call. = FALSE)
   }
-  if (".data" %in% nms) {
-    stop("`.data` is reserved and cannot be used as a column name.",
-         call. = FALSE)
-  }
+  .checkReserved(nms)
   invisible(data)
 }
 
-.checkFlow <- function(x) {
+# `.data` is the pronoun of the evaluation mask, `.step` and `.reason` are the
+# columns flowExcluded() prepends. Checked wherever a column can enter the study
+# sample, so that a clash surfaces at once and not when the result is read.
+.checkReserved <- function(nms) {
+  clash <- intersect(nms, c(".data", ".step", ".reason"))
+  if (length(clash)) {
+    stop(sprintf("%s is reserved and cannot be used as a column name.",
+                 paste0("`", clash, "`", collapse = ", ")), call. = FALSE)
+  }
+  invisible(nms)
+}
+
+.checkFlow <- function(x, arg = "x") {
   required <- c("data", "id", "initialN", "terminal", "history", "steps")
   if (!inherits(x, "CohortFlow") || !is.list(x) ||
       !all(required %in% names(x)) || !is.data.frame(x$data) ||
@@ -66,18 +75,18 @@
       length(x$history) != 1L || is.na(x$history) ||
       !is.list(x$steps) || !length(x$steps) ||
       !all(vapply(x$steps, is.list, logical(1)))) {
-    stop("`x` must be a valid CohortFlow object.", call. = FALSE)
+    stop(sprintf("`%s` must be a valid CohortFlow object.", arg), call. = FALSE)
   }
   if (!is.null(x$id) &&
       (!is.character(x$id) || length(x$id) != 1L || is.na(x$id) ||
        !x$id %in% names(x$data))) {
-    stop("`x` must be a valid CohortFlow object.", call. = FALSE)
+    stop(sprintf("`%s` must be a valid CohortFlow object.", arg), call. = FALSE)
   }
   invisible(x)
 }
 
-.checkOpen <- function(x) {
-  .checkFlow(x)
+.checkOpen <- function(x, arg = "x") {
+  .checkFlow(x, arg)
   if (isTRUE(x$terminal)) {
     stop(
       "The flow already has a terminal decision; no further steps can be added.",
@@ -118,19 +127,22 @@
   mask
 }
 
+# Returns the resolved condition and which of its values were missing before
+# `na` was applied, so that the audit trail can report them.
 .logicalIndex <- function(expr, data, env, na, what = "condition") {
   idx <- eval(expr, envir = .dataMask(data, env))
   if (!is.logical(idx) || !is.null(dim(idx)) || length(idx) != nrow(data)) {
     stop(sprintf("`%s` must return one-dimensional logical values, one per row.",
                  what), call. = FALSE)
   }
-  if (anyNA(idx)) {
+  missing <- is.na(idx)
+  if (any(missing)) {
     if (na == "error") {
       stop(sprintf("`%s` produced missing values.", what), call. = FALSE)
     }
-    idx[is.na(idx)] <- na %in% c("remove", "yes")
+    idx[missing] <- na %in% c("remove", "yes")
   }
-  idx
+  list(idx = idx, missing = missing)
 }
 
 # ---------------------------------------------------------------------------
@@ -151,8 +163,10 @@
 }
 
 .formatPct <- function(p, digits = 1L, decimalMark = ".") {
-  paste0(formatC(p, format = "f", digits = digits,
-                 decimal.mark = decimalMark), "%")
+  out <- paste0(formatC(p, format = "f", digits = digits,
+                        decimal.mark = decimalMark), "%")
+  out[is.na(p)] <- NA_character_
+  out
 }
 
 # Numbers used as geometry attributes: never scientific notation, because
@@ -198,11 +212,12 @@
   gsub("\n", "<br/>", x, fixed = TRUE)
 }
 
-.dotEscape <- function(x) {
+# `eol` is the DOT line break: "\\n" centres a line, "\\l" left-justifies it.
+.dotEscape <- function(x, eol = "\\n") {
   x <- enc2utf8(as.character(x))
   x <- gsub("\\", "\\\\", x, fixed = TRUE)
   x <- gsub('"', '\\"', x, fixed = TRUE)
-  gsub("\n", "\\l", x, fixed = TRUE)
+  gsub("\n", eol, x, fixed = TRUE)
 }
 
 # ---------------------------------------------------------------------------
@@ -211,7 +226,8 @@
 
 .newStep <- function(step, type, label, note = NA_character_,
                      criterion = NA_character_, nIn = NA_integer_,
-                     nEvent = NA_integer_, nRemoved = NA_integer_,
+                     nEvent = NA_integer_, nMissing = NA_integer_,
+                     nRemoved = NA_integer_,
                      nRemaining = NA_integer_, pctEvent = NA_real_,
                      pctRemoved = NA_real_, yes = NA_character_,
                      no = NA_character_, nYes = NA_integer_,
@@ -219,18 +235,24 @@
                      pctNo = NA_real_, terminal = FALSE,
                      eventOnYes = TRUE, idsEvent = NULL, reasons = NULL,
                      removed = NULL, idxEvent = NULL, addedCols = NULL,
-                     changedCols = NULL) {
+                     changedCols = NULL, labelKey = NA_character_) {
   list(
     step = as.integer(step), type = type, label = label, note = note,
     criterion = criterion, nIn = nIn, nEvent = nEvent,
-    nRemoved = nRemoved, nRemaining = nRemaining,
+    nMissing = nMissing, nRemoved = nRemoved, nRemaining = nRemaining,
     pctEvent = pctEvent, pctRemoved = pctRemoved,
     yes = yes, no = no, nYes = nYes, nNo = nNo,
     pctYes = pctYes, pctNo = pctNo, terminal = terminal,
     eventOnYes = eventOnYes, idsEvent = idsEvent, reasons = reasons,
     removed = removed, idxEvent = idxEvent, addedCols = addedCols,
-    changedCols = changedCols
+    changedCols = changedCols, labelKey = labelKey
   )
+}
+
+# Text of a step label. Labels the user did not supply are looked up in the
+# label set, so that they follow the language of the output.
+.stepLabel <- function(s, labels) {
+  if (is.na(s$labelKey)) s$label else labels[[s$labelKey]]
 }
 
 .eventIds <- function(x, idx) {
@@ -266,7 +288,6 @@
     idx <- s$idxEvent
     ord <- order(c(which(!idx), which(idx)))
     data <- rbind(data, s$removed)[ord, , drop = FALSE]
-    rownames(data) <- NULL
   }
   if (length(s$addedCols)) data[s$addedCols] <- NULL
   for (nm in names(s$changedCols)) data[[nm]] <- s$changedCols[[nm]]
@@ -279,7 +300,14 @@
 .keyIndex <- function(left, right) {
   nl <- if (length(left)) length(left[[1L]]) else 0L
   codes <- lapply(seq_along(left), function(i) {
-    both <- c(left[[i]], right[[i]])
+    l <- .keyValues(left[[i]])
+    r <- .keyValues(right[[i]])
+    if (!identical(class(l), class(r)) && !(is.numeric(l) && is.numeric(r))) {
+      stop(sprintf("Key columns `%s` and `%s` have incompatible types (%s, %s).",
+                   names(left)[i], names(right)[i], class(l)[1L], class(r)[1L]),
+           call. = FALSE)
+    }
+    both <- c(l, r)
     out <- match(both, unique(both))
     out[is.na(both)] <- NA_integer_
     out
@@ -288,6 +316,9 @@
   key[Reduce(`|`, lapply(codes, is.na))] <- NA_character_
   list(left = key[seq_len(nl)], right = key[nl + seq_along(right[[1L]])])
 }
+
+# Factor codes are an implementation detail: keys are compared by label.
+.keyValues <- function(x) if (is.factor(x)) as.character(x) else x
 
 .writeUtf8 <- function(text, file) {
   .checkCharacterScalar(file, "file")

@@ -15,25 +15,25 @@ linkStep(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{with}{data frame to link to}
 
 \item{by}{character vector naming the key columns; when unnamed, the same
-names are used in both data frames, otherwise `c(left = "right")`}
+names are used in both data frames, otherwise \code{c(left = "right")}}
 
-\item{keep}{whether unmatched observations leave the cohort (`"matched"`) or
-are retained with missing values (`"all"`)}
+\item{keep}{whether unmatched observations leave the cohort (\code{"matched"}) or
+are retained with missing values (\code{"all"})}
 
 \item{label}{character scalar describing the linkage}
 
 \item{note}{optional character vector with notes for the step}
 
-\item{suffix}{character scalar appended to columns of `with` that collide
+\item{suffix}{character scalar appended to columns of \code{with} that collide
 with existing column names}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Link the cohort to a second data source
@@ -41,8 +41,8 @@ Link the cohort to a second data source
 \details{
 Record linkage is an attrition step in its own right: the number of
 observations that could not be matched belongs in the flow chart. The keys
-in `with` must be unique, so that linking cannot multiply rows and silently
-break the audit trail; aggregate `with` beforehand if it is not.
+in \code{with} must be unique, so that linking cannot multiply rows and silently
+break the audit trail; aggregate \code{with} beforehand if it is not.
 
 Keys are compared value by value rather than as pasted strings, so
 separators inside the key cannot create false matches. An observation whose

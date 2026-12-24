@@ -7,19 +7,19 @@
 undo(x, n = 1L)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{n}{number of steps to remove}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Undo the most recent steps
 }
 \details{
-Rewinds the flow to the state before the last `n` steps, including the study
-sample itself. Requires `history = TRUE` in [cohortFlow()]. A terminal
+Rewinds the flow to the state before the last \code{n} steps, including the study
+sample itself. Requires \code{history = TRUE} in \code{\link[=cohortFlow]{cohortFlow()}}. A terminal
 decision is reopened when it is undone.
 }
 \examples{

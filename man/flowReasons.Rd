@@ -7,12 +7,13 @@
 flowReasons(x, step = NULL)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{step}{optional step number; by default all reason steps are returned}
 }
 \value{
-data frame with columns `step`, `reason`, `n` and `pct`
+data frame with columns \code{step}, \code{reason}, \code{n}, \code{pct} and
+\code{nMissing}, the number of observations for which the reason was \code{NA}
 }
 \description{
 Reasons recorded by excludeReasons()

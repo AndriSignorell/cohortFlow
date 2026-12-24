@@ -18,3 +18,16 @@ test_that("the session default can be set through an option", {
   on.exit(options(withr))
   expect_match(asMermaid(fc), "Ausgeschlossen")
 })
+
+test_that("default step labels follow the language, user labels do not", {
+  f <- cohortFlow(data.frame(id = 1:10)) |>
+    linkStep(data.frame(id = 1:8), by = "id") |>
+    excludeReasons("Odd" = id %% 2 == 1) |>
+    takeSample(n = 2, label = "My sample")
+  expect_equal(attritionTable(f, labels = flowLabels("de"))$label,
+               c("Ausgangsstichprobe", "Verkn\u00fcpft", "Ausgeschlossen",
+                 "My sample"))
+  expect_match(asMermaid(f, labels = flowLabels("de")), "Ausgangsstichprobe")
+  expect_no_match(asMermaid(f, labels = flowLabels("de")),
+                  "Initial|Linked|Excluded")
+})

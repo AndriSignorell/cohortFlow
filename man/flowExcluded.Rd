@@ -7,20 +7,20 @@
 flowExcluded(x, step = NULL)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{step}{optional step number; by default all removing steps are returned}
 }
 \value{
-data frame of removed observations with the columns `.step` and
-  `.reason` prepended
+data frame of removed observations with the columns \code{.step} and
+\code{.reason} prepended
 }
 \description{
 Returns the rows removed by one step, or by all steps, together with the
 step number and label that removed them. Only steps that actually removed
-observations contribute: a terminal [decide()] classifies without removing,
-and so does [linkStep()] with `keep = "all"`. Requires `history = TRUE` in
-[cohortFlow()].
+observations contribute: a terminal \code{\link[=decide]{decide()}} classifies without removing,
+and so does \code{\link[=linkStep]{linkStep()}} with \code{keep = "all"}. Requires \code{history = TRUE} in
+\code{\link[=cohortFlow]{cohortFlow()}}.
 }
 \examples{
 fc <- cohortFlow(data.frame(age = c(12, 22, 35))) |>

@@ -15,10 +15,10 @@ branch(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{condition}{unquoted logical expression evaluated in the current study
-sample; the pronoun `.data` refers to the whole data frame}
+sample; the pronoun \code{.data} refers to the whole data frame}
 
 \item{yes, no}{character labels for the true and false outcomes}
 
@@ -30,16 +30,16 @@ captured condition is used}
 \item{na}{assignment of missing values: no, yes, or error}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Add a non-terminal side branch
 }
 \details{
-Records a binary split and continues the active cohort along the `no` path.
-Observations on the `yes` path leave the active cohort, so later steps are
-evaluated only among observations assigned to `no`; use [flowExcluded()] to
-recover them. There is no `outcome` argument, because the retained sample
+Records a binary split and continues the active cohort along the \code{no} path.
+Observations on the \code{yes} path leave the active cohort, so later steps are
+evaluated only among observations assigned to \code{no}; use \code{\link[=flowExcluded]{flowExcluded()}} to
+recover them. There is no \code{outcome} argument, because the retained sample
 would carry a constant column.
 }
 \examples{

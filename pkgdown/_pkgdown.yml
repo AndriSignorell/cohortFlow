@@ -1,0 +1,81 @@
+url: https://andrisignorell.github.io/cohortFlow/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#123C69"
+    link-color: "#15558B"
+    dark: "#0B2344"
+    navbar-dark-color: "#FFF3D6"
+    navbar-dark-hover-color: "#FFD275"
+    navbar-dark-active-color: "#FFD275"
+    headings-font-family: "Georgia, serif"
+
+home:
+  title: Reproducible Cohort Selection
+  description: >
+    Build a study cohort in R, trace exclusions and generate flow charts
+    and attrition tables from the same selection history.
+
+navbar:
+  bg: dark
+  structure:
+    left: [intro, reference, news]
+    right: [search, github]
+  components:
+    intro:
+      text: Get started
+      href: articles/cohortflow.html
+    github:
+      icon: fab fa-github
+      aria-label: GitHub repository
+      href: https://github.com/AndriSignorell/cohortFlow
+
+reference:
+  - title: Select the study cohort
+    desc: Start with the screened population and apply eligibility criteria.
+  - contents:
+      - cohortFlow
+      - include
+      - exclude
+      - excludeReasons
+      - takeSample
+
+  - title: Record decisions and manage alternative cohorts
+  - contents:
+      - derive
+      - linkStep
+      - decide
+      - branch
+      - undo
+
+  - title: Inspect the selection history
+    desc: Review the retained records, excluded observations and reasons for exclusion.
+  - contents:
+      - flowData
+      - flowSteps
+      - flowExcluded
+      - flowReasons
+
+  - title: Report cohort counts
+  - contents:
+      - attritionTable
+      - nobs.CohortFlow
+      - summary.CohortFlow
+      - print.CohortFlow
+
+  - title: Draw and label flow charts
+  - contents:
+      - plot.CohortFlow
+      - flowLabels
+      - knit_print.CohortFlow
+
+  - title: Export diagrams
+    desc: Generate diagram code or write a file for Mermaid, Graphviz or diagrams.net.
+  - contents:
+      - asMermaid
+      - writeMermaid
+      - asDot
+      - writeDot
+      - asDrawio
+      - writeDrawio

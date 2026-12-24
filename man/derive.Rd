@@ -4,22 +4,23 @@
 \alias{derive}
 \title{Derive variables in the current study sample}
 \usage{
-derive(x, ...)
+derive(.flow, ...)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{.flow}{\code{CohortFlow} object; the name starts with a dot so that a
+variable called \code{x} can be derived}
 
 \item{...}{named expressions used to create or replace variables}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Derive variables in the current study sample
 }
 \details{
 Adds variables sequentially to the current cohort data. Later expressions
-may refer to variables created earlier in the same call. The pronoun `.data`
+may refer to variables created earlier in the same call. The pronoun \code{.data}
 always refers to the current data frame. Either all derivations are applied,
 or none are applied if an expression fails.
 }

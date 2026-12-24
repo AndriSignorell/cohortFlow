@@ -68,7 +68,7 @@ include <- function(x, condition, label = NULL, note = NULL,
   # missing values must be turned into FALSE before the index is inverted.
   hit <- .logicalIndex(expr, x$data, env,
                        if (removeOnTrue) na else .flipNa(na))
-  idx <- if (removeOnTrue) hit else !hit
+  idx <- if (removeOnTrue) hit$idx else !hit$idx
 
   nIn <- nrow(x$data)
   nRemoved <- sum(idx)
@@ -77,8 +77,8 @@ include <- function(x, condition, label = NULL, note = NULL,
   step <- .newStep(
     step = length(x$steps), type = type, label = label, note = note,
     criterion = .captureExpr(expr), nIn = nIn, nEvent = nRemoved,
-    nRemoved = nRemoved, nRemaining = nrow(newData),
-    pctEvent = pct, pctRemoved = pct,
+    nMissing = sum(hit$missing), nRemoved = nRemoved,
+    nRemaining = nrow(newData), pctEvent = pct, pctRemoved = pct,
     eventOnYes = removeOnTrue, idsEvent = .eventIds(x, idx)
   )
   .addStep(x, step, newData, idx)
@@ -123,6 +123,8 @@ excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
   .checkCharacterScalar(label, "label")
   note <- .checkNote(note)
 
+  labelKey <- if (missing(label)) "excluded" else NA_character_
+
   exprs <- as.list(substitute(list(...)))[-1L]
   if (!length(exprs)) {
     stop("`excludeReasons()` needs at least one reason.", call. = FALSE)
@@ -137,8 +139,10 @@ excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
 
   env <- parent.frame()
   nIn <- nrow(x$data)
-  hits <- lapply(exprs, .logicalIndex, data = x$data, env = env, na = na,
-                 what = "reason")
+  evaluated <- lapply(exprs, .logicalIndex, data = x$data, env = env, na = na,
+                      what = "reason")
+  hits <- lapply(evaluated, `[[`, "idx")
+  missing <- lapply(evaluated, `[[`, "missing")
   idx <- Reduce(`|`, hits, right = FALSE)
 
   counted <- if (overlap == "first") {
@@ -156,6 +160,7 @@ excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
     reason = nms,
     n = vapply(counted, sum, integer(1)),
     pct = vapply(counted, function(h) .safePct(sum(h), nIn), numeric(1)),
+    nMissing = vapply(missing, sum, integer(1)),
     stringsAsFactors = FALSE
   )
   rownames(reasons) <- NULL
@@ -167,9 +172,11 @@ excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
     step = length(x$steps), type = "reasons", label = label, note = note,
     criterion = paste(vapply(exprs, .captureExpr, character(1)),
                       collapse = " | "),
-    nIn = nIn, nEvent = nRemoved, nRemoved = nRemoved,
+    nIn = nIn, nEvent = nRemoved, nMissing = sum(Reduce(`|`, missing)),
+    nRemoved = nRemoved,
     nRemaining = nrow(newData), pctEvent = pct, pctRemoved = pct,
-    eventOnYes = TRUE, idsEvent = .eventIds(x, idx), reasons = reasons
+    eventOnYes = TRUE, idsEvent = .eventIds(x, idx), reasons = reasons,
+    labelKey = labelKey
   )
   .addStep(x, step, newData, idx)
 }
@@ -179,7 +186,8 @@ excludeReasons <- function(x, ..., label = "Excluded", note = NULL,
 #' @param x `CohortFlow` object
 #' @param step optional step number; by default all reason steps are returned
 #'
-#' @return data frame with columns `step`, `reason`, `n` and `pct`
+#' @return data frame with columns `step`, `reason`, `n`, `pct` and
+#'   `nMissing`, the number of observations for which the reason was `NA`
 #' @export
 flowReasons <- function(x, step = NULL) {
   .checkFlow(x)
@@ -187,6 +195,7 @@ flowReasons <- function(x, step = NULL) {
   if (!length(keep)) {
     return(data.frame(step = integer(0), reason = character(0),
                       n = integer(0), pct = numeric(0),
+                      nMissing = integer(0),
                       stringsAsFactors = FALSE))
   }
   out <- do.call(rbind, lapply(keep, function(s) {

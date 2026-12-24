@@ -7,7 +7,7 @@
 \method{summary}{CohortFlow}(object, ...)
 }
 \arguments{
-\item{object}{`CohortFlow` object}
+\item{object}{\code{CohortFlow} object}
 
 \item{...}{unused}
 }

@@ -29,12 +29,12 @@
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{y}{unused, for consistency with the generic}
 
 \item{finalLabel}{label for the final analysis sample; defaults to the entry
-in `labels`}
+in \code{labels}}
 
 \item{finalNote}{optional note for the final sample}
 
@@ -47,31 +47,35 @@ step, or the initial population}
 
 \item{decimalMark, bigMark}{number-formatting marks}
 
-\item{labels}{label set from [flowLabels()]}
+\item{labels}{label set from \code{\link[=flowLabels]{flowLabels()}}}
 
-\item{style}{`"diamond"` draws a decision diamond per step, `"consort"`
-omits them and tees the exclusion boxes off the main arrow}
+\item{style}{\code{"diamond"} draws a decision diamond per step, \code{"consort"}
+omits them and tees the exclusion boxes off the main arrow; the step label
+then moves into the boxes: next to the event for exclusions, into the
+remaining-box for steps that select who stays (\code{\link[=include]{include()}}, \code{\link[=linkStep]{linkStep()}},
+\code{\link[=takeSample]{takeSample()}})}
 
-\item{finalNode}{whether the analysis-sample box is drawn: `"auto"` reuses
-the last remaining-box, `"always"` adds a separate box, `"never"` omits it}
+\item{finalNode}{whether the analysis-sample box is drawn: \code{"auto"} reuses
+the last remaining-box, \code{"always"} adds a separate box, \code{"never"} omits it}
 
-\item{showReasons}{logical; itemise the reasons of [excludeReasons()]}
+\item{showReasons}{logical; itemise the reasons of \code{\link[=excludeReasons]{excludeReasons()}}}
 
-\item{cex}{character expansion for node labels}
+\item{cex}{character expansion for node labels, relative to the size that fits
+the device}
 
 \item{boxWidth, sideWidth}{width of main-path and side-path boxes, as a
 fraction of the plot width}
 
 \item{col}{named vector of fill colours, overriding single classes of
-`keep`, `final`, `remove`, `side`, `outcome` and `decision`}
+\code{keep}, \code{final}, \code{remove}, \code{side}, \code{outcome} and \code{decision}}
 
-\item{border}{colour of box borders; `NA` suppresses them}
+\item{border}{colour of box borders; \code{NA} suppresses them}
 
-\item{arrowCol}{colour of the connecting arrows, independent of `border`}
+\item{arrowCol}{colour of the connecting arrows, independent of \code{border}}
 
 \item{mar}{figure margins}
 
-\item{...}{further arguments passed to [text()]}
+\item{...}{further arguments passed to \code{\link[=text]{text()}}}
 }
 \value{
 the diagram model, invisibly
@@ -79,7 +83,8 @@ the diagram model, invisibly
 \description{
 Draws the flow chart with base graphics, using the same diagram model as the
 Mermaid, draw.io and Graphviz exporters. This keeps the package usable
-without any external renderer.
+without any external renderer. Long labels are wrapped to the width of their
+box, and the text size is chosen so that the chart fills the device.
 }
 \examples{
 fc <- cohortFlow(data.frame(age = c(12, 22, 35, 41))) |>

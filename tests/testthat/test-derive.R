@@ -28,3 +28,12 @@ test_that("derive does not change the cohort size", {
   expect_equal(nobs(fc), 3L)
   expect_equal(flowSteps(fc)$nRemoved[2], 0L)
 })
+
+test_that("a variable named x can be replaced and created", {
+  fc <- cohortFlow(d) |> derive(x = x * 2)
+  expect_equal(flowData(fc)$x, c(2, 4, 6))
+  expect_equal(flowData(undo(fc)), d)
+  expect_equal(flowData(derive(cohortFlow(data.frame(a = 1:2)), x = a + 1))$x,
+               c(2, 3))
+  expect_error(derive(d, z = 1), "`.flow` must be a valid", fixed = TRUE)
+})

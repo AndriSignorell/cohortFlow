@@ -15,6 +15,12 @@ flowData <- function(x) {
 #' `includeIds = TRUE` and an identifier was supplied to [cohortFlow()], the
 #' list column `idsEvent` contains identifiers removed or assigned to `yes`.
 #'
+#' `nMissing` counts the observations for which the condition of a step could
+#' not be evaluated, i.e. was `NA` before the `na` argument decided about them:
+#' for [excludeReasons()] those with at least one missing reason, for
+#' [linkStep()] those with a missing key. It is `NA` for steps without a
+#' condition.
+#'
 #' @param x `CohortFlow` object
 #' @param includeIds logical; include event identifiers as a list column
 #'
@@ -29,7 +35,7 @@ flowSteps <- function(x, includeIds = FALSE) {
   }
 
   atomicFields <- c("step", "type", "label", "note", "criterion", "nIn",
-                    "nEvent", "nRemoved", "nRemaining", "pctEvent",
+                    "nEvent", "nMissing", "nRemoved", "nRemaining", "pctEvent",
                     "pctRemoved", "yes", "no", "nYes", "nNo", "pctYes",
                     "pctNo", "terminal")
   cols <- lapply(atomicFields, function(f) {
@@ -122,12 +128,30 @@ flowExcluded <- function(x, step = NULL) {
 # pieces have to be aligned before they can be stacked.
 .rbindFill <- function(parts) {
   nms <- unique(unlist(lapply(parts, names), use.names = FALSE))
-  parts <- lapply(parts, function(d) {
-    missing <- setdiff(nms, names(d))
-    for (nm in missing) d[[nm]] <- NA
-    d[nms]
-  })
-  do.call(rbind, parts)
+  for (nm in nms) {
+    has <- vapply(parts, function(d) nm %in% names(d), logical(1))
+    cls <- unique(lapply(parts[has], function(d) class(d[[nm]])))
+    # Avoid exposing date/time offsets when a column changes class.
+    temporal <- any(vapply(cls, function(z)
+      any(z %in% c("Date", "POSIXt")), logical(1)))
+    if (length(cls) > 1L && temporal) {
+      parts[has] <- lapply(parts[has], function(d) {
+        d[[nm]] <- as.character(d[[nm]])
+        d
+      })
+    }
+    proto <- parts[[which(has)[1L]]][[nm]]
+    parts <- lapply(parts, function(d) {
+      if (!nm %in% names(d)) {
+        d[[nm]] <- proto[rep(NA_integer_, nrow(d))]
+      } else if (length(cls) > 1L && is.factor(d[[nm]])) {
+        # The column changed its type along the way: keep labels, not codes.
+        d[[nm]] <- as.character(d[[nm]])
+      }
+      d
+    })
+  }
+  do.call(rbind, lapply(parts, function(d) d[nms]))
 }
 
 #' Undo the most recent steps

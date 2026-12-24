@@ -38,6 +38,10 @@ patients <- data.frame(
 registry <- data.frame(id = sample(800, 620), dose = rpois(620, 3))
 ```
 
+`takeSample()` draws from the global random number stream and neither seeds nor
+restores it, so the `set.seed(4)` above is what makes the subsample below
+reproducible.
+
 Steps are chained with the base pipe. Each one returns an updated copy, so the
 result has to be assigned.
 
@@ -77,8 +81,9 @@ document when the figure needs manual polishing before submission.
 cat(substr(asMermaid(fc, style = "consort"), 1, 320))
 ```
 
-Every user-visible string comes from `flowLabels()`, so a diagram can be
-produced in another language without touching the flow itself.
+The text that a diagram adds on its own comes from `flowLabels()`, so it can be
+produced in another language without touching the flow itself. Labels you
+supplied are left as they are.
 
 ```{r}
 cat(substr(asMermaid(fc, labels = flowLabels("de"), style = "consort"),
@@ -122,11 +127,7 @@ nobs(fc)
 nobs(undo(fc, 2))
 ```
 
-`takeSample()` draws from the global random number stream and neither seeds
-nor restores it, following the suite's RNG policy — the `set.seed(4)` at the
-top of this vignette is what makes the subsample above reproducible.
-
-Both rely on `history = TRUE` in `cohortFlow()`, which keeps the removed rows
+Both `flowExcluded()` and `undo()` rely on `history = TRUE` in `cohortFlow()`, which keeps the removed rows
 and the changed columns. That cost is bounded by the data that actually leaves
 the cohort; `history = FALSE` switches it off for cohorts where even that is
 too much.
@@ -153,6 +154,8 @@ appended — the flow is closed.
 
 ## In a report
 
-Printing a flow inside a Quarto or R Markdown chunk emits a Mermaid diagram
-rather than a table, so the chart in the manuscript and the numbers in the
-text cannot drift apart.
+Printing a flow inside a Quarto or R Markdown chunk produces the diagram rather
+than a table, so the chart in the manuscript and the numbers in the text cannot
+drift apart. Quarto documents with HTML output receive a Mermaid diagram, all
+other formats the base graphics version. Arguments such as `style` are set once
+with `options(cohortFlow.knitrArgs = list(style = "consort"))`.

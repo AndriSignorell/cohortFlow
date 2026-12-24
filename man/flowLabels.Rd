@@ -9,17 +9,18 @@ flowLabels(language = c("en", "de", "fr"), ...)
 \arguments{
 \item{language}{built-in label set to start from}
 
-\item{...}{named overrides for single labels, e.g. `excluded = "Ausschluss"`}
+\item{...}{named overrides for single labels, e.g. \code{excluded = "Ausschluss"}}
 }
 \value{
-object of class `CohortFlowLabels`
+object of class \code{CohortFlowLabels}
 }
 \description{
-Collects every user-visible string that the exporters would otherwise
-hard-code, so that diagrams can be produced in a language other than
-English. Individual entries can be overridden; unnamed defaults are taken
-from `language`. The default label set for a session can be stored in the
-option `cohortFlow.labels`.
+Collects the texts that the diagrams and \code{\link[=attritionTable]{attritionTable()}} add on their own,
+including the default labels of the steps, so that both can be produced in a
+language other than English. Labels supplied by the user are never changed,
+and column names and the console output of \code{print()} remain English. Individual entries can be overridden; unnamed defaults are taken
+from \code{language}. The default label set for a session can be stored in the
+option \code{cohortFlow.labels}.
 }
 \examples{
 flowLabels("de")

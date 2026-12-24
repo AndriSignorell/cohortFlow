@@ -13,9 +13,9 @@ include(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
-\item{condition}{unquoted logical expression; `TRUE` identifies observations
+\item{condition}{unquoted logical expression; \code{TRUE} identifies observations
 to keep}
 
 \item{label}{character scalar describing the criterion; by default, the
@@ -23,16 +23,16 @@ captured condition is used}
 
 \item{note}{optional character vector with notes for the step}
 
-\item{na}{handling of missing values in `condition`: keep, remove, or error}
+\item{na}{handling of missing values in \code{condition}: keep, remove, or error}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
-The inclusion counterpart of [exclude()]. Rows for which `condition` is not
-`TRUE` leave the cohort. Missing values are handled explicitly rather than
-by negating the condition, because `include(!is.na(x))` and
-`exclude(is.na(x))` differ once `NA` enters the criterion itself.
+The inclusion counterpart of \code{\link[=exclude]{exclude()}}. Rows for which \code{condition} is not
+\code{TRUE} leave the cohort. Missing values are handled explicitly rather than
+by negating the condition, because \code{include(!is.na(x))} and
+\code{exclude(is.na(x))} differ once \code{NA} enters the criterion itself.
 }
 \examples{
 cohortFlow(data.frame(age = c(12, 22, NA))) |>

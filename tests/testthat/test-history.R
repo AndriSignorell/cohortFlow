@@ -73,3 +73,21 @@ test_that("an empty result has the same columns as a non-empty one", {
   expect_equal(names(empty), names(full))
   expect_equal(nrow(empty), 0L)
 })
+
+test_that("flowExcluded keeps the class of columns added along the way", {
+  reg <- data.frame(id = 1:6, dt = as.Date("2024-01-01") + 0:5,
+                    f = factor(letters[1:6]))
+  ex <- cohortFlow(d, id = "id") |>
+    exclude(age < 18) |>
+    linkStep(reg, by = "id") |>
+    exclude(id == 3) |>
+    flowExcluded()
+  expect_s3_class(ex$dt, "Date")
+  expect_s3_class(ex$f, "factor")
+  expect_equal(ex$dt[3], as.Date("2024-01-03"))
+})
+
+test_that("undo preserves row names", {
+  x <- data.frame(a = 1:4, row.names = letters[1:4])
+  expect_equal(flowData(undo(exclude(cohortFlow(x), a %in% 2:3))), x)
+})

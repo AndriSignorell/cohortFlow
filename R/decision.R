@@ -11,10 +11,7 @@
   note <- .checkNote(note)
   if (!is.null(outcome)) {
     .checkCharacterScalar(outcome, "outcome")
-    if (identical(outcome, ".data")) {
-      stop("`.data` is reserved and cannot be used as an outcome column.",
-           call. = FALSE)
-    }
+    .checkReserved(outcome)
     if (!is.null(x$id) && identical(outcome, x$id)) {
       stop("The identifier column cannot be used as an outcome column.",
            call. = FALSE)
@@ -25,7 +22,8 @@
     }
   }
 
-  idx <- .logicalIndex(expr, x$data, env, na)
+  hit <- .logicalIndex(expr, x$data, env, na)
+  idx <- hit$idx
   n <- length(idx)
   nYes <- sum(idx)
   nNo <- sum(!idx)
@@ -36,6 +34,7 @@
     step = length(x$steps), type = if (terminal) "decide" else "branch",
     label = label, note = note,
     criterion = .captureExpr(expr), nIn = n, nEvent = nYes,
+    nMissing = sum(hit$missing),
     nRemoved = if (terminal) 0L else nYes,
     nRemaining = if (terminal) n else nNo,
     pctEvent = pctYes, pctRemoved = if (terminal) 0 else pctYes,

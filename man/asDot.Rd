@@ -22,10 +22,10 @@ asDot(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{finalLabel}{label for the final analysis sample; defaults to the entry
-in `labels`}
+in \code{labels}}
 
 \item{finalNote}{optional note for the final sample}
 
@@ -38,15 +38,18 @@ step, or the initial population}
 
 \item{decimalMark, bigMark}{number-formatting marks}
 
-\item{labels}{label set from [flowLabels()]}
+\item{labels}{label set from \code{\link[=flowLabels]{flowLabels()}}}
 
-\item{style}{`"diamond"` draws a decision diamond per step, `"consort"`
-omits them and tees the exclusion boxes off the main arrow}
+\item{style}{\code{"diamond"} draws a decision diamond per step, \code{"consort"}
+omits them and tees the exclusion boxes off the main arrow; the step label
+then moves into the boxes: next to the event for exclusions, into the
+remaining-box for steps that select who stays (\code{\link[=include]{include()}}, \code{\link[=linkStep]{linkStep()}},
+\code{\link[=takeSample]{takeSample()}})}
 
-\item{finalNode}{whether the analysis-sample box is drawn: `"auto"` reuses
-the last remaining-box, `"always"` adds a separate box, `"never"` omits it}
+\item{finalNode}{whether the analysis-sample box is drawn: \code{"auto"} reuses
+the last remaining-box, \code{"always"} adds a separate box, \code{"never"} omits it}
 
-\item{showReasons}{logical; itemise the reasons of [excludeReasons()]}
+\item{showReasons}{logical; itemise the reasons of \code{\link[=excludeReasons]{excludeReasons()}}}
 
 \item{graphName}{name of the DOT digraph}
 
@@ -57,7 +60,7 @@ character scalar containing DOT source
 }
 \description{
 DOT is the cheapest route to a publication-quality figure: it is rendered by
-`DiagrammeR::grViz()`, by Quarto's `dot` engine, or by the `dot` command
+\code{DiagrammeR::grViz()}, by Quarto's \code{dot} engine, or by the \code{dot} command
 line tool without any additional software.
 }
 \examples{

@@ -7,11 +7,11 @@
 writeDot(x, file, ...)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
-\item{file}{output path; `.dot` is added when missing}
+\item{file}{output path; \code{.dot} is added when missing}
 
-\item{...}{additional arguments passed to [asDot()]}
+\item{...}{additional arguments passed to \code{\link[=asDot]{asDot()}}}
 }
 \value{
 normalized output path, invisibly

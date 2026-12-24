@@ -1,8 +1,9 @@
 #' Labels used in diagrams and tables
 #'
-#' Collects every user-visible string that the exporters would otherwise
-#' hard-code, so that diagrams can be produced in a language other than
-#' English. Individual entries can be overridden; unnamed defaults are taken
+#' Collects the texts that the diagrams and [attritionTable()] add on their own,
+#' including the default labels of the steps, so that both can be produced in a
+#' language other than English. Labels supplied by the user are never changed,
+#' and column names and the console output of `print()` remain English. Individual entries can be overridden; unnamed defaults are taken
 #' from `language`. The default label set for a session can be stored in the
 #' option `cohortFlow.labels`.
 #'
@@ -18,18 +19,25 @@
 flowLabels <- function(language = c("en", "de", "fr"), ...) {
   language <- match.arg(language)
   sets <- list(
-    en = list(final = "Analysis sample", excluded = "Excluded",
+    en = list(initial = "Initial sample",
+              final = "Analysis sample", excluded = "Excluded",
               remaining = "Remaining", yes = "Yes", no = "No",
-              count = "n = ", notLinked = "Not linked",
-              notSampled = "Not sampled", derived = "Derived variables"),
-    de = list(final = "Auswertungsstichprobe", excluded = "Ausgeschlossen",
+              count = "n = ", linked = "Linked",
+              notLinked = "Not linked", sampled = "Random sample",
+              notSampled = "Not sampled"),
+    de = list(initial = "Ausgangsstichprobe",
+              final = "Auswertungsstichprobe", excluded = "Ausgeschlossen",
               remaining = "Verbleibend", yes = "Ja", no = "Nein",
-              count = "n = ", notLinked = "Nicht verkn\u00fcpft",
-              notSampled = "Nicht gezogen", derived = "Abgeleitete Variablen"),
-    fr = list(final = "\u00c9chantillon d'analyse", excluded = "Exclus",
+              count = "n = ", linked = "Verkn\u00fcpft",
+              notLinked = "Nicht verkn\u00fcpft", sampled = "Zufallsstichprobe",
+              notSampled = "Nicht gezogen"),
+    fr = list(initial = "\u00c9chantillon initial",
+              final = "\u00c9chantillon d'analyse", excluded = "Exclus",
               remaining = "Restants", yes = "Oui", no = "Non",
-              count = "n = ", notLinked = "Non appari\u00e9s",
-              notSampled = "Non tir\u00e9s", derived = "Variables d\u00e9riv\u00e9es")
+              count = "n = ", linked = "Appari\u00e9s",
+              notLinked = "Non appari\u00e9s",
+              sampled = "\u00c9chantillon al\u00e9atoire",
+              notSampled = "Non tir\u00e9s")
   )
   out <- sets[[language]]
 

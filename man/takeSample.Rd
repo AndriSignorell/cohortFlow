@@ -7,19 +7,19 @@
 takeSample(x, n = NULL, prop = NULL, label = "Random sample", note = NULL)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{n}{number of observations to draw}
 
-\item{prop}{proportion of the current sample to draw; exactly one of `n` and
-`prop` must be given}
+\item{prop}{proportion of the current sample to draw; exactly one of \code{n} and
+\code{prop} must be given}
 
 \item{label}{character scalar describing the step}
 
 \item{note}{optional character vector with notes for the step}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Draw a random subsample
@@ -27,7 +27,7 @@ Draw a random subsample
 \details{
 Random selection is an attrition step like any other and belongs in the flow
 chart. The random number stream is left entirely to the caller: the function
-neither seeds nor restores it, so call [set.seed()] beforehand to obtain a
+neither seeds nor restores it, so call \code{\link[=set.seed]{set.seed()}} beforehand to obtain a
 reproducible subsample.
 }
 \examples{

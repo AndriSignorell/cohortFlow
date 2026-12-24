@@ -36,6 +36,7 @@ linkStep <- function(x, with, by, keep = c("matched", "all"),
   .checkCharacterScalar(label, "label")
   .checkCharacterScalar(suffix, "suffix")
   note <- .checkNote(note)
+  labelKey <- if (missing(label)) "linked" else NA_character_
   if (!is.data.frame(with)) {
     stop("`with` must be a data frame.", call. = FALSE)
   }
@@ -84,10 +85,11 @@ linkStep <- function(x, with, by, keep = c("matched", "all"),
   step <- .newStep(
     step = length(x$steps), type = "link", label = label, note = note,
     criterion = paste0("link by ", paste(leftKeys, collapse = ", ")),
-    nIn = nIn, nEvent = nEvent, nRemoved = nRemoved,
-    nRemaining = nrow(newData), pctEvent = .safePct(nEvent, nIn),
+    nIn = nIn, nEvent = nEvent, nMissing = sum(is.na(keys$left)),
+    nRemoved = nRemoved, nRemaining = nrow(newData),
+    pctEvent = .safePct(nEvent, nIn),
     pctRemoved = .safePct(nRemoved, nIn), eventOnYes = FALSE,
-    idsEvent = .eventIds(x, !matched)
+    idsEvent = .eventIds(x, !matched), labelKey = labelKey
   )
   .addStep(x, step, newData, idx, mid = data, addedCols = addedCols)
 }
@@ -119,6 +121,7 @@ takeSample <- function(x, n = NULL, prop = NULL,
   .checkOpen(x)
   .checkCharacterScalar(label, "label")
   note <- .checkNote(note)
+  labelKey <- if (missing(label)) "sampled" else NA_character_
   nIn <- nrow(x$data)
   if (is.null(n) == is.null(prop)) {
     stop("Exactly one of `n` and `prop` must be given.", call. = FALSE)
@@ -128,7 +131,7 @@ takeSample <- function(x, n = NULL, prop = NULL,
     if (prop < 0 || prop > 1) {
       stop("`prop` must lie between 0 and 1.", call. = FALSE)
     }
-    n <- floor(prop * nIn)
+    n <- floor(prop * nIn + 1e-8)
   }
   .checkWholeNumber(n, "n")
   if (n > nIn) {
@@ -144,11 +147,11 @@ takeSample <- function(x, n = NULL, prop = NULL,
   newData <- x$data[!idx, , drop = FALSE]
   step <- .newStep(
     step = length(x$steps), type = "sample", label = label, note = note,
-    criterion = sprintf("sample(n = %s)", n),
+    criterion = sprintf("sample(n = %s)", .formatN(n, "")),
     nIn = nIn, nEvent = nRemoved, nRemoved = nRemoved,
     nRemaining = nrow(newData), pctEvent = .safePct(nRemoved, nIn),
     pctRemoved = .safePct(nRemoved, nIn), eventOnYes = FALSE,
-    idsEvent = .eventIds(x, idx)
+    idsEvent = .eventIds(x, idx), labelKey = labelKey
   )
   .addStep(x, step, newData, idx)
 }

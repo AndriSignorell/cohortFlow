@@ -13,7 +13,8 @@ cohortFlow(
 )
 }
 \arguments{
-\item{data}{data frame containing the initial study population}
+\item{data}{data frame containing the initial study population; the column
+names \code{.data}, \code{.step} and \code{.reason} are reserved}
 
 \item{label}{character scalar used to label the initial population}
 
@@ -26,7 +27,7 @@ column; event identifiers are then retained in the audit trail}
 \item{history}{logical; keep a data snapshot per step}
 }
 \value{
-object of class `CohortFlow`
+object of class \code{CohortFlow}
 }
 \description{
 Creates a cohort-flow object containing the current study sample and a
@@ -34,10 +35,10 @@ chronological audit trail. Modifying functions return an updated copy, so
 their result must be assigned or passed on with the base R pipe.
 }
 \details{
-With `history = TRUE` every step keeps the rows it removed and the columns
-it added or replaced, which is what makes [undo()] and [flowExcluded()]
+With \code{history = TRUE} every step keeps the rows it removed and the columns
+it added or replaced, which is what makes \code{\link[=undo]{undo()}} and \code{\link[=flowExcluded]{flowExcluded()}}
 possible. The cost is bounded by the data that actually leaves the cohort,
-not by the number of steps; set it to `FALSE` when even that is too much.
+not by the number of steps; set it to \code{FALSE} when even that is too much.
 }
 \examples{
 fc <- cohortFlow(

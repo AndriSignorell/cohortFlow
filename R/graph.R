@@ -50,8 +50,10 @@
   paste(out, collapse = "\n")
 }
 
+.stripQuestion <- function(label) sub("[?][[:space:]]*$", "", label)
+
 .questionText <- function(label, note = NULL) {
-  label <- sub("[?][[:space:]]*$", "", label)
+  label <- .stripQuestion(label)
   note <- .checkNote(note)
   if (is.na(note)) paste0(label, "?") else paste0(label, "?\n", note)
 }
@@ -70,10 +72,10 @@
   e$row <- 0
 
   addNode <- function(id, kind, text, class, lane, replaceable = FALSE,
-                      n = NA_integer_) {
+                      n = NA_integer_, pct = NA_real_, stepLabel = NULL) {
     e$nodes[[id]] <- list(id = id, kind = kind, text = text, class = class,
                           lane = lane, row = e$row, replaceable = replaceable,
-                          n = n)
+                          n = n, pct = pct, stepLabel = stepLabel)
     id
   }
   addEdge <- function(from, to, label = "", dir = "down", atRow = NA_real_) {
@@ -84,22 +86,24 @@
   }
 
   start <- x$steps[[1L]]
-  addNode("start", "box", .nodeText(start$label, start$nRemaining, start$note,
-                                    .safePct(start$nRemaining, x$initialN),
-                                    opts),
-          "keep", "main", n = start$nRemaining)
+  startPct <- .safePct(start$nRemaining, x$initialN)
+  addNode("start", "box", .nodeText(.stepLabel(start, L), start$nRemaining,
+                                    start$note, startPct, opts),
+          "keep", "main", n = start$nRemaining, pct = startPct)
   previous <- "start"
   finalAdded <- FALSE
 
-  finalText <- function() {
-    n <- nrow(x$data)
-    den <- if (opts$percentBasis == "step") n else x$initialN
-    .nodeText(opts$finalLabel, n, opts$finalNote, .safePct(n, den), opts)
+  # The analysis sample is the cohort of the box before it and therefore shows
+  # that box's percentage, not a trivial 100% of itself.
+  finalText <- function(pct, stepLabel = NULL) {
+    .nodeText(paste(c(opts$finalLabel, stepLabel), collapse = ": "),
+              nrow(x$data), opts$finalNote, pct, opts)
   }
   addFinal <- function(previous) {
     e$row <- e$row + 1
-    addNode("final", "box", finalText(), "final", "main",
-            n = nrow(x$data))
+    pct <- e$nodes[[previous]]$pct
+    addNode("final", "box", finalText(pct), "final", "main",
+            n = nrow(x$data), pct = pct)
     addEdge(previous, "final")
     "final"
   }
@@ -115,10 +119,18 @@
     sid <- s$step
     den <- if (opts$percentBasis == "step") s$nIn else x$initialN
     terminal <- isTRUE(s$terminal)
+    label <- .stepLabel(s, L)
+    consort <- opts$style == "consort"
+    stepLabel <- NULL
 
     if (s$type %in% c("branch", "decide")) {
-      sideText <- .nodeText(s$yes, s$nYes, NULL, .safePct(s$nYes, den), opts)
-      mainText <- .nodeText(s$no, s$nNo, NULL, .safePct(s$nNo, den), opts)
+      # Without a diamond the boxes have to carry the question themselves.
+      prefix <- if (consort) paste0(.stripQuestion(label), ": ") else ""
+      mainPct <- .safePct(s$nNo, den)
+      sideText <- .nodeText(paste0(prefix, s$yes), s$nYes,
+                            if (consort) s$note else NULL,
+                            .safePct(s$nYes, den), opts)
+      mainText <- .nodeText(paste0(prefix, s$no), s$nNo, NULL, mainPct, opts)
       sideClass <- if (terminal) "outcome" else "side"
       mainClass <- if (terminal) "outcome" else "keep"
       replaceable <- FALSE
@@ -128,12 +140,16 @@
       mainN <- s$nNo
     } else {
       eventName <- switch(s$type, link = L$notLinked, sample = L$notSampled,
-                          reasons = s$label, L$excluded)
-      sideText <- .nodeText(eventName, s$nRemoved, s$note,
-                            .safePct(s$nRemoved, den), opts,
-                            lines = .reasonLines(s, opts))
-      mainText <- .nodeText(L$remaining, s$nRemaining, NULL,
-                            .safePct(s$nRemaining, den), opts)
+                          reasons = label, L$excluded)
+      mainPct <- .safePct(s$nRemaining, den)
+      # Without a diamond the label goes where it is true: next to the event for
+      # exclusions, into the main box for steps that select who stays.
+      if (consort && !isTRUE(s$eventOnYes)) stepLabel <- label
+      sideName <- if (consort && s$type == "exclude") {
+        paste0(eventName, ": ", label)
+      } else eventName
+      mainName <- if (is.null(stepLabel)) L$remaining else stepLabel
+      mainText <- .nodeText(mainName, s$nRemaining, NULL, mainPct, opts)
       sideClass <- "remove"
       mainClass <- "keep"
       replaceable <- TRUE
@@ -143,7 +159,7 @@
       # observations without removing them.
       sideN <- s$nEvent
       mainN <- s$nRemaining
-      sideText <- .nodeText(eventName, sideN, s$note,
+      sideText <- .nodeText(sideName, sideN, s$note,
                             .safePct(sideN, den), opts,
                             lines = .reasonLines(s, opts))
     }
@@ -152,14 +168,19 @@
       # Nothing left the cohort, so there is no branch to draw: report the
       # step, and any counted-but-retained observations, on the main path.
       e$row <- e$row + 1
-      extra <- if (isTRUE(sideN > 0)) {
+      if (s$type %in% c("exclude", "reasons")) {
+        # The main count describes those retained, even when no one left.
+        extra <- paste0(sideName, ": ", L$count, "0")
+        if (s$type == "exclude" && !consort)
+          extra <- paste0(eventName, ": ", label, ": ", L$count, "0")
+        label <- L$remaining
+      } else extra <- if (isTRUE(sideN > 0)) {
         paste0(eventName, ": ", L$count, .formatN(sideN, opts$bigMark))
       } else NULL
       addNode(paste0("main_", sid), "box",
-              .nodeText(s$label, s$nRemaining, s$note,
-                        .safePct(s$nRemaining, den), opts,
+              .nodeText(label, s$nRemaining, s$note, mainPct, opts,
                         lines = c(extra, .reasonLines(s, opts))),
-              "keep", "main", n = s$nRemaining)
+              "keep", "main", n = s$nRemaining, pct = mainPct)
       addEdge(previous, paste0("main_", sid))
       previous <- paste0("main_", sid)
       next
@@ -172,7 +193,7 @@
       e$row <- e$row + 1
       did <- paste0("decision_", sid)
       question <- .questionText(
-        s$label, if (s$type %in% c("branch", "decide")) s$note else NULL
+        label, if (s$type %in% c("branch", "decide")) s$note else NULL
       )
       addNode(did, "diamond", question, "decision", "main")
       addEdge(previous, did)
@@ -180,7 +201,7 @@
       addEdge(did, sideId, eventLabelSide, dir = "right", atRow = e$row)
       e$row <- e$row + 1
       addNode(mainId, "box", mainText, mainClass, "main", replaceable,
-              n = mainN)
+              n = mainN, pct = mainPct, stepLabel = stepLabel)
       addEdge(did, mainId, eventLabelMain)
     } else {
       # CONSORT style: no decision diamonds, the side box tees off the arrow.
@@ -191,7 +212,7 @@
       addNode(sideId, "box", sideText, sideClass, "side", n = sideN)
       e$row <- old
       addNode(mainId, "box", mainText, mainClass, "main", replaceable,
-              n = mainN)
+              n = mainN, pct = mainPct, stepLabel = stepLabel)
       addEdge(previous, mainId)
       addEdge(previous, sideId, "", dir = "right", atRow = sideRow)
     }
@@ -206,7 +227,7 @@
     if (duplicate && isTRUE(last$replaceable)) {
       # A trailing "Remaining" box and the analysis-sample box would carry the
       # same count: relabel instead of drawing both.
-      e$nodes[[previous]]$text <- finalText()
+      e$nodes[[previous]]$text <- finalText(last$pct, last$stepLabel)
       e$nodes[[previous]]$class <- "final"
     } else if (duplicate) {
       # The last box already names the cohort (e.g. a branch outcome) and its

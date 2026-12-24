@@ -35,3 +35,16 @@ test_that("an empty cohort is handled throughout", {
   expect_type(asMermaid(f1), "character")
   expect_equal(nrow(flowData(derive(f0, k = 1))), 0L)
 })
+
+test_that("reserved names are rejected wherever a column can enter", {
+  f <- cohortFlow(data.frame(id = 1:2))
+  for (nm in c(".data", ".step", ".reason")) {
+    with <- stats::setNames(data.frame(1:2, 3:4), c("id", nm))
+    expect_error(cohortFlow(with), "reserved")
+    expect_error(linkStep(f, with, by = "id"), "reserved")
+    expect_error(do.call(derive, stats::setNames(list(f, 1), c("", nm))),
+                 "reserved")
+    expect_error(decide(f, id > 1, yes = "y", no = "n", outcome = nm),
+                 "reserved")
+  }
+})

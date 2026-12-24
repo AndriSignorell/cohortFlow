@@ -45,3 +45,33 @@ test_that("accessors reject foreign objects", {
   expect_error(flowData(structure(list(), class = "CohortFlow")), "valid")
   expect_error(exclude(structure(list(), class = "CohortFlow"), TRUE), "valid")
 })
+
+test_that("missing conditions are counted whatever `na` does with them", {
+  m <- data.frame(id = c(1:5, NA), a = c(1, NA, NA, 4, 5, 6),
+                  b = c(NA, NA, FALSE, TRUE, FALSE, FALSE))
+  missingIn <- function(x) flowSteps(x)$nMissing[2]
+  f <- cohortFlow(m)
+  for (na in c("keep", "remove")) {
+    expect_equal(missingIn(exclude(f, a > 4, na = na)), 2L)
+    expect_equal(missingIn(include(f, a > 4, na = na)), 2L)
+  }
+  expect_equal(missingIn(branch(f, a > 4, yes = "y", no = "n")), 2L)
+  expect_equal(missingIn(decide(f, a > 4, yes = "y", no = "n")), 2L)
+  expect_equal(missingIn(linkStep(f, data.frame(id = 1:3), by = "id")), 1L)
+  expect_equal(missingIn(takeSample(f, n = 2)), NA_integer_)
+  expect_equal(missingIn(derive(f, z = 1)), NA_integer_)
+
+  r <- excludeReasons(f, "A" = a > 4, "B" = b)
+  expect_equal(flowReasons(r)$nMissing, c(2L, 2L))
+  expect_equal(missingIn(r), 3L)
+  expect_named(flowReasons(f), names(flowReasons(r)))
+
+  expect_output(print(exclude(f, a > 4)), "nMissing")
+  expect_no_match(capture.output(print(exclude(f, id > 4, na = "keep") |>
+                                         undo())), "nMissing")
+})
+
+test_that("undefined percentages are not formatted as text", {
+  tab <- attritionTable(cohortFlow(d[0, ]), format = TRUE)
+  expect_true(is.na(tab$pctRemoved))
+})

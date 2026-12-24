@@ -7,7 +7,7 @@
 flowSteps(x, includeIds = FALSE)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{includeIds}{logical; include event identifiers as a list column}
 }
@@ -16,6 +16,13 @@ data frame with one row per recorded step
 }
 \description{
 Derivations are included as steps but do not change cohort counts. When
-`includeIds = TRUE` and an identifier was supplied to [cohortFlow()], the
-list column `idsEvent` contains identifiers removed or assigned to `yes`.
+\code{includeIds = TRUE} and an identifier was supplied to \code{\link[=cohortFlow]{cohortFlow()}}, the
+list column \code{idsEvent} contains identifiers removed or assigned to \code{yes}.
+}
+\details{
+\code{nMissing} counts the observations for which the condition of a step could
+not be evaluated, i.e. was \code{NA} before the \code{na} argument decided about them:
+for \code{\link[=excludeReasons]{excludeReasons()}} those with at least one missing reason, for
+\code{\link[=linkStep]{linkStep()}} those with a missing key. It is \code{NA} for steps without a
+condition.
 }

@@ -2,11 +2,13 @@
 #'
 #' Draws the flow chart with base graphics, using the same diagram model as the
 #' Mermaid, draw.io and Graphviz exporters. This keeps the package usable
-#' without any external renderer.
+#' without any external renderer. Long labels are wrapped to the width of their
+#' box, and the text size is chosen so that the chart fills the device.
 #'
 #' @inheritParams asMermaid
 #' @param y unused, for consistency with the generic
-#' @param cex character expansion for node labels
+#' @param cex character expansion for node labels, relative to the size that fits
+#'   the device
 #' @param boxWidth,sideWidth width of main-path and side-path boxes, as a
 #'   fraction of the plot width
 #' @param col named vector of fill colours, overriding single classes of
@@ -60,34 +62,18 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
   on.exit(par(op), add = TRUE)
   plot.new()
 
-  # The layout is computed in "text line" units: one row holds the tallest box
-  # plus a gap, and cex is derived from the device so that the labels actually
-  # fit both vertically and horizontally.
-  lines <- lapply(g$nodes, function(n) strsplit(n$text, "\n", fixed = TRUE)[[1L]])
-  maxLines <- max(vapply(lines, length, integer(1)))
-  rowUnit <- maxLines + 2.2
-  pad <- maxLines / 2 + 1.4
+  layout <- .plotLayout(g, cex, boxWidth, sideWidth)
+  rowUnit <- layout$rowUnit
+  cexUse <- layout$cex
   plot.window(xlim = c(0, 1),
-                        ylim = c(g$rows * rowUnit + pad, -pad),
-                        xaxs = "i", yaxs = "i")
-
-  cexFit <- 0.8 / abs(strheight("Mg", cex = 1))
-  widths <- vapply(seq_along(g$nodes), function(i) {
-    w <- if (g$nodes[[i]]$lane == "side") sideWidth else boxWidth
-    # A rhombus only offers about half its bounding box to the label.
-    if (g$nodes[[i]]$kind == "diamond") w <- w * 0.55
-    0.92 * w / max(strwidth(lines[[i]], cex = cexFit))
-  }, numeric(1))
-  cexUse <- cex * cexFit * min(1, min(widths))
-  lineHeight <- abs(strheight("Mg", cex = cexUse)) * 1.3
+              ylim = c(g$rows * rowUnit + layout$pad, -layout$pad),
+              xaxs = "i", yaxs = "i")
 
   geom <- lapply(seq_along(g$nodes), function(i) {
     n <- g$nodes[[i]]
-    nl <- length(lines[[i]])
     list(id = n$id, x = if (n$lane == "side") xSide else xMain,
-         y = n$row * rowUnit,
-         w = if (n$lane == "side") sideWidth else boxWidth,
-         h = nl * lineHeight + 0.9, lines = lines[[i]], node = n)
+         y = n$row * rowUnit, w = layout$width[i], h = layout$height[i],
+         lines = layout$lines[[i]], node = n)
   })
   names(geom) <- vapply(geom, function(z) z$id, character(1))
 
@@ -126,11 +112,82 @@ plot.CohortFlow <- function(x, y = NULL, finalLabel = NULL, finalNote = NULL,
       rect(z$x - z$w / 2, z$y - z$h / 2, z$x + z$w / 2,
                      z$y + z$h / 2, col = bg, border = border)
     }
-    yy <- z$y + (seq_along(z$lines) - (length(z$lines) + 1) / 2) * lineHeight
+    yy <- z$y + (seq_along(z$lines) - (length(z$lines) + 1) / 2) *
+      layout$lineHeight
     text(z$x, yy, labels = z$lines, cex = cexUse, ...)
   }
 
   invisible(g)
+}
+
+# Text size, line breaks and box heights, in inches until the final conversion
+# to layout units (one unit is one text line at the full size).
+#
+# Labels are wrapped to the width of their box. Wrapping makes boxes taller and
+# hence the text smaller, so the size is lowered until text of that size, wrapped
+# at that size, fits its boxes and the boxes fit the figure region.
+.plotLayout <- function(g, cex, boxWidth, sideWidth) {
+  pin <- par("pin")
+  isSide <- vapply(g$nodes, function(n) n$lane == "side", logical(1))
+  isDiamond <- vapply(g$nodes, function(n) n$kind == "diamond", logical(1))
+  width <- ifelse(isSide, sideWidth, boxWidth)
+  # A rhombus only offers about half its bounding box to the label.
+  avail <- 0.92 * pin[1L] * width * ifelse(isDiamond, 0.55, 1)
+  em <- strheight("Mg", units = "inches", cex = 1)
+  leading <- 1.55
+  # Height of a text line; above the default `cex` the boxes grow with the text.
+  lineUnit <- max(1, 0.8 * leading * cex)
+
+  text <- vapply(g$nodes, function(n) n$text, character(1))
+
+  layout <- function(lines) {
+    nl <- lengths(lines) * lineUnit
+    height <- ifelse(isDiamond, pmax(nl + 0.9, nl / 0.45), nl + 0.9)
+    rowUnit <- max(height) + 1.3
+    pad <- max(height) / 2 + 0.95
+    list(lines = lines, width = width, height = height, rowUnit = rowUnit,
+         pad = pad, lineHeight = lineUnit,
+         cex = 0.8 * cex * pin[2L] / (g$rows * rowUnit + 2 * pad) / em)
+  }
+  fits <- function(lines, size) {
+    all(mapply(function(x, w) {
+      max(strwidth(x, units = "inches", cex = size)) <= w
+    }, lines, avail))
+  }
+
+  # Unwrapped labels give the shortest boxes and hence the largest text.
+  # The cap keeps charts with very few boxes from being all lettering.
+  size <- min(layout(strsplit(text, "\n", fixed = TRUE))$cex, 2 * cex)
+  # 0.95^100 < 1%: the bound only guards against degenerate figure regions.
+  for (i in seq_len(100L)) {
+    lines <- Map(.wrapText, text, avail, size)
+    out <- layout(lines)
+    if (size <= out$cex && fits(lines, size)) break
+    size <- size * 0.95
+  }
+  out$cex <- size
+  out
+}
+
+# Greedy line filling by actual string width; existing line breaks are kept and
+# a single word is never split, nor is a count such as "n = 53".
+.wrapText <- function(text, width, cex) {
+  fill <- function(line) {
+    out <- character(0)
+    current <- NULL
+    for (word in strsplit(line, "(?<!=) (?!=)", perl = TRUE)[[1L]]) {
+      candidate <- paste(c(current, word), collapse = " ")
+      if (!is.null(current) &&
+          strwidth(candidate, units = "inches", cex = cex) > width) {
+        out <- c(out, current)
+        candidate <- word
+      }
+      current <- candidate
+    }
+    if (is.null(current)) "" else c(out, current)
+  }
+  unlist(lapply(strsplit(text, "\n", fixed = TRUE)[[1L]], fill),
+         use.names = FALSE)
 }
 
 # arrows() warns on zero-length segments, which occur whenever two boxes touch.

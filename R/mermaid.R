@@ -17,7 +17,10 @@
 #' @param decimalMark,bigMark number-formatting marks
 #' @param labels label set from [flowLabels()]
 #' @param style `"diamond"` draws a decision diamond per step, `"consort"`
-#'   omits them and tees the exclusion boxes off the main arrow
+#'   omits them and tees the exclusion boxes off the main arrow; the step label
+#'   then moves into the boxes: next to the event for exclusions, into the
+#'   remaining-box for steps that select who stays ([include()], [linkStep()],
+#'   [takeSample()])
 #' @param finalNode whether the analysis-sample box is drawn: `"auto"` reuses
 #'   the last remaining-box, `"always"` adds a separate box, `"never"` omits it
 #' @param showReasons logical; itemise the reasons of [excludeReasons()]
@@ -65,7 +68,7 @@ asMermaid <- function(x, direction = c("TB", "LR", "BT", "RL"),
   }
   for (edge in g$edges) {
     out <- c(out, if (nzchar(edge$label)) {
-      sprintf("  %s -->|%s| %s", .mermaidId(edge$from),
+      sprintf("  %s -->|\"%s\"| %s", .mermaidId(edge$from),
               .mermaidEscape(edge$label), .mermaidId(edge$to))
     } else {
       sprintf("  %s --> %s", .mermaidId(edge$from), .mermaidId(edge$to))

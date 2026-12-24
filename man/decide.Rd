@@ -16,10 +16,10 @@ decide(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{condition}{unquoted logical expression evaluated in the current study
-sample; the pronoun `.data` refers to the whole data frame}
+sample; the pronoun \code{.data} refers to the whole data frame}
 
 \item{yes, no}{character labels for the true and false outcomes}
 
@@ -33,15 +33,15 @@ captured condition is used}
 \item{outcome}{optional name of a new column holding the outcome labels}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Add a terminal decision
 }
 \details{
 Records a final binary classification. Both outcomes are terminal, and no
-later cohort steps can be appended. Unlike [branch()], no observations leave
-the study sample, so `outcome` gives access to the classification of every
+later cohort steps can be appended. Unlike \code{\link[=branch]{branch()}}, no observations leave
+the study sample, so \code{outcome} gives access to the classification of every
 remaining observation.
 }
 \examples{

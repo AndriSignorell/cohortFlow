@@ -14,9 +14,9 @@ excludeReasons(
 )
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
-\item{...}{named logical expressions, one per reason; `TRUE` identifies
+\item{...}{named logical expressions, one per reason; \code{TRUE} identifies
 observations to remove}
 
 \item{label}{character scalar used as the title of the exclusion box}
@@ -24,20 +24,20 @@ observations to remove}
 \item{note}{optional character vector with notes for the step}
 
 \item{overlap}{how observations meeting several reasons are counted:
-`"first"` attributes each observation to the first matching reason,
-`"any"` counts it under every reason it meets}
+\code{"first"} attributes each observation to the first matching reason,
+\code{"any"} counts it under every reason it meets}
 
 \item{na}{handling of missing values in the reasons: keep, remove, or error}
 }
 \value{
-updated `CohortFlow` object
+updated \code{CohortFlow} object
 }
 \description{
 Exclude observations with an itemised list of reasons
 }
 \details{
 The total removed is the number of observations meeting at least one reason,
-regardless of `overlap`. With `overlap = "any"` the individual counts can
+regardless of \code{overlap}. With \code{overlap = "any"} the individual counts can
 therefore add up to more than the total.
 }
 \examples{

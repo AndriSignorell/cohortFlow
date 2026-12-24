@@ -10,7 +10,7 @@ flowData(x)
 \method{as.data.frame}{CohortFlow}(x, row.names = NULL, optional = FALSE, ...)
 }
 \arguments{
-\item{x}{`CohortFlow` object}
+\item{x}{\code{CohortFlow} object}
 
 \item{row.names}{unused, for consistency with the generic}
 
